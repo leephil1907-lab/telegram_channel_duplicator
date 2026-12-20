@@ -27,24 +27,24 @@ class ConversionError(RuntimeError):
     pass
 
 
-def _inline_spans(block: dict[str, Any]) -> str:
-    parts: list[str] = []
-    for line in block.get("lines", []):
-        line_parts: list[str] = []
+def _inline_spans(block: dict[str, Any]) -> list[Any]:
+    """Build Telegraph's structured inline nodes; never pass HTML as text."""
+    children: list[Any] = []
+    for line_index, line in enumerate(block.get("lines", [])):
+        if line_index:
+            children.append({"tag": "br"})
         for span in line.get("spans", []):
-            value = html.escape(span.get("text", ""), quote=False)
+            value = span.get("text", "")
             if not value:
                 continue
             flags = int(span.get("flags", 0))
-            # PyMuPDF bit 4 = bold, bit 1 = italic.
-            if flags & 16:
-                value = f"<strong>{value}</strong>"
+            child: Any = value
             if flags & 2:
-                value = f"<em>{value}</em>"
-            line_parts.append(value)
-        if line_parts:
-            parts.append("".join(line_parts))
-    return "<br>".join(parts).strip()
+                child = {"tag": "em", "children": [child]}
+            if flags & 16:
+                child = {"tag": "strong", "children": [child]}
+            children.append(child)
+    return children
 
 
 def _upload_image(image_bytes: bytes, filename: str, session: requests.Session) -> str:
