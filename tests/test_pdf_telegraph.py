@@ -1,8 +1,20 @@
 from pathlib import Path
+from typing import Any
 
 import fitz
+import pytest
 
-from telegram_channel_duplicator.pdf_telegraph import convert_pdf
+from telegram_channel_duplicator.pdf_telegraph import ConversionError, convert_pdf
+
+
+def _flatten_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        return "".join(_flatten_text(item) for item in value)
+    if isinstance(value, dict):
+        return _flatten_text(value.get("children", []))
+    return ""
 
 
 def test_extracts_pdf_text_without_rewriting(tmp_path: Path):
@@ -14,20 +26,12 @@ def test_extracts_pdf_text_without_rewriting(tmp_path: Path):
     doc.close()
 
     nodes = convert_pdf(pdf)
-    text = "".join(
-        child for node in nodes for child in node.get("children", [])
-        if isinstance(child, str)
-    )
+    text = _flatten_text(nodes)
     assert "Original wording: keep every word." in text
 
 
 def test_rejects_non_pdf(tmp_path: Path):
-    from telegram_channel_duplicator.pdf_telegraph import ConversionError
     bad = tmp_path / "source.txt"
     bad.write_text("not a pdf")
-    try:
+    with pytest.raises(ConversionError, match="Not a readable PDF"):
         convert_pdf(bad)
-    except ConversionError as exc:
-        assert "Not a readable PDF" in str(exc)
-    else:
-        raise AssertionError("Expected ConversionError")
