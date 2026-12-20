@@ -225,3 +225,37 @@ avoiding duplicate authentication and worker-management paths.
 
 > Only mirror chats you own or have permission to copy, and respect Telegram's Terms of Service.
 > Upstream declares no license; redistribution rights are unclear.
+
+## PDF to Telegraph (verbatim text)
+
+The repository also provides a separate `pdf-to-telegraph` command. It extracts
+text directly from the source PDF with PyMuPDF and publishes it through the
+official Telegraph API. It does **not** summarise, translate, paraphrase or
+otherwise rewrite the PDF wording. Bold/italic spans and extracted images are
+preserved where Telegraph supports them.
+
+Install dependencies and set up a Telegraph token:
+
+```bash
+python -m pip install -e .
+export TELEGRAPH_ACCESS_TOKEN="your_telegraph_access_token"
+pdf-to-telegraph "/path/to/document.pdf"
+```
+
+Optional metadata:
+
+```bash
+pdf-to-telegraph document.pdf --title "Document title" \
+  --author-name "Publisher" --author-url "https://example.com"
+```
+
+The command prints the published Telegraph URL. It uploads embedded images
+before creating the page. A network connection is required. Keep the access
+token private; do not commit it to Git. A Telegraph page is reflowable HTML,
+not a PDF canvas: exact page dimensions, line wrapping, columns, headers,
+footers, fonts and complex table layouts cannot be reproduced. Text content
+is extracted in page reading order and is not intentionally edited. Scanned
+PDFs without an embedded text layer need OCR before conversion; OCR can
+introduce recognition errors, so this implementation reports when no
+extractable text/images are found instead of silently rewriting the document.
+Very large documents may exceed Telegraph's page-size limits.
