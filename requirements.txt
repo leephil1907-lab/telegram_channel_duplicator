@@ -13,3 +13,6 @@ cryptography>=42
 Pillow>=10
 qrcode>=7.4,<9
 zxing-cpp>=2.2,<4
+# PDF-to-Telegraph publishing.
+PyMuPDF>=1.24,<2
+requests>=2.31

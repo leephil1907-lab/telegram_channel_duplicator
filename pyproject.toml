@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "telegram-channel-duplicator"
 version = "0.8.1"
-description = "Telegram channel mirroring and account recovery with encrypted session backups"
+description = "Telegram channel mirroring, recovery and verbatim PDF-to-Telegraph publishing"
 readme = "README.md"
 requires-python = ">=3.9"
 # Upstream does not declare a license; see BUILD.md before redistributing.
 authors = [{ name = "deFiss" }]
-keywords = ["telegram", "telethon", "channel", "mirroring"]
+keywords = ["telegram", "telethon", "channel", "mirroring", "pdf", "telegraph"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Environment :: Console",
@@ -28,6 +28,8 @@ dependencies = [
     "Pillow>=10",
     "qrcode>=7.4,<9",
     "zxing-cpp>=2.2,<4",
+    "PyMuPDF>=1.24,<2",
+    "requests>=2.31",
 ]
 
 [project.optional-dependencies]
@@ -35,6 +37,7 @@ dev = ["pytest>=8", "build>=1.2"]
 
 [project.scripts]
 telegram-channel-duplicator = "telegram_channel_duplicator.cli:main"
+pdf-to-telegraph = "telegram_channel_duplicator.pdf_telegraph:main"
 
 [project.urls]
 Source = "https://github.com/leephil1907-lab/telegram_channel_duplicator"
