@@ -74,6 +74,28 @@ dialog{max-width:calc(100vw - 32px);border:1px solid var(--line);border-radius:1
 @media(max-width:680px){.recovery-hero{padding:23px 20px;min-height:0}.rec-hero-art{width:100px;opacity:.65;position:absolute;right:-10px;top:5px}.rec-hero-copy{max-width:100%}.recovery-hero h2{font-size:20px;max-width:80%}.recovery-hero p{max-width:100%}.rec-layout{grid-template-columns:1fr}.rec-aside{grid-template-columns:1fr}.rec-session{padding:18px}.rec-revoke{align-items:flex-start;flex-direction:column}.rec-tool-grid{grid-template-columns:1fr}.rec-card-heading{display:grid;grid-template-columns:39px minmax(0,1fr);gap:10px 12px}.rec-card-heading .pill{grid-column:2;margin-left:0;justify-self:start}.rec-session-bottom{align-items:flex-start;flex-direction:column}.rec-qr img{width:90px;height:90px}}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Telegraph publisher */
+.tg-editor{min-height:320px;max-height:58vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:18px 20px;line-height:1.65;font-size:14.5px;white-space:pre-wrap;word-wrap:break-word}
+.tg-editor:focus{outline:2px solid var(--primary);outline-offset:1px}
+.tg-editor p{margin:.5em 0}.tg-editor h3{font-size:1.35em;margin:.7em 0 .3em;letter-spacing:-.01em}.tg-editor h4{font-size:1.12em;margin:.6em 0 .25em}
+.tg-editor ul,.tg-editor ol{margin:.45em 0;padding-left:1.5em}.tg-editor li{margin:.18em 0}
+.tg-editor img{max-width:100%;height:auto;border-radius:8px;display:block;margin:.5em 0}
+.tg-editor blockquote{border-left:3px solid var(--primary);padding-left:12px;color:var(--muted);margin:.5em 0}
+.tg-editor pre{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;font-family:ui-monospace,monospace;font-size:13px;white-space:pre-wrap;margin:.5em 0}
+.tg-editor code{background:var(--surface-2);border-radius:4px;padding:1px 5px;font-family:ui-monospace,monospace;font-size:.92em}
+.tg-editor a{color:var(--primary)}
+.tg-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.tg-toolbar .btn{min-width:34px;justify-content:center}
+.tg-publish-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px}
+.tg-attachments{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:13px 15px;margin-bottom:14px}
+.tg-attachments strong{font-size:12.5px;color:var(--ink)}
+.tg-attachments p{margin:5px 0 0}
+.tg-attachment-list{margin:9px 0 0;padding-left:18px;font-size:12px;color:var(--muted);line-height:1.7;word-break:break-all}
+.tg-attachment-list li{margin:3px 0}
+.tg-optional{font-weight:500;color:var(--muted)}
+.tg-result{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-left:3px solid var(--success);background:var(--surface-2);border-radius:8px;padding:12px 14px;margin-top:14px}
+.tg-result .notice-icon{width:34px;height:34px;flex:none;border-radius:8px;background:var(--primary-soft);color:var(--success);display:grid;place-items:center}
+.tg-result strong{font-size:12.5px;display:block}.tg-result p{margin:3px 0 0;font-size:12px;word-break:break-all}
 </style>
 </head>
 <body data-theme="paper" class="light">
@@ -123,6 +145,7 @@ dialog{max-width:calc(100vw - 32px);border:1px solid var(--line);border-radius:1
       <a class="nav-link" href="/channels" data-route="/channels"><svg class="icon"><use href="#i-channels"/></svg>Channels</a>
       <a class="nav-link" href="/configuration" data-route="/configuration"><svg class="icon"><use href="#i-config"/></svg>Configuration</a>
       <a class="nav-link" href="/activity" data-route="/activity"><svg class="icon"><use href="#i-activity"/></svg>Activity</a>
+      <a class="nav-link" href="/telegraph" data-route="/telegraph"><svg class="icon"><use href="#i-send"/></svg>Telegraph</a>
     </nav>
     <div class="workspace-label help-label">Support</div>
     <nav class="nav-list" aria-label="Support navigation"><a class="nav-link" href="/recovery" data-route="/recovery"><svg class="icon"><use href="#i-shield"/></svg>Recovery center</a><a class="nav-link" href="/settings" data-route="/settings"><svg class="icon"><use href="#i-settings"/></svg>Settings</a></nav>
@@ -155,6 +178,42 @@ dialog{max-width:calc(100vw - 32px);border:1px solid var(--line);border-radius:1
 
       <section class="page" data-page="/activity" aria-labelledby="activityTitle" hidden><div class="page-heading"><div><div class="eyebrow">Workspace history</div><h1 id="activityTitle" tabindex="-1">Activity</h1><p>Review recent bot events, warnings and errors.</p></div><div class="heading-actions"><button class="btn" id="activityRefresh" type="button"><svg class="icon sm"><use href="#i-refresh"/></svg> Refresh</button></div></div><article class="card"><div class="card-head"><div><h2>Event log</h2><p>Up to the most recent 200 events, newest first.</p></div><span class="pill" id="eventCount">Loading…</span></div><div class="activity-tools"><div class="toolbar"><label class="search"><span class="sr-only">Search activity</span><svg class="icon sm"><use href="#i-search"/></svg><input id="eventSearch" type="search" placeholder="Search activity…"></label><label><span class="sr-only">Filter activity by level</span><select class="select" id="eventLevel"><option value="all">All levels</option><option value="ERROR">Errors</option><option value="WARNING">Warnings</option><option value="SUCCESS">Success</option><option value="INFO">Info</option><option value="DEBUG">Debug</option></select></label></div></div><div class="activity-full" id="allEvents"></div></article></section>
 
+      <section class="page" data-page="/telegraph" aria-labelledby="telegraphTitle" hidden>
+        <div class="page-heading"><div><div class="eyebrow">PDF to Telegraph</div><h1 id="telegraphTitle" tabindex="-1">Telegraph publisher</h1><p>Convert a PDF to a Telegraph page, edit it, then publish. The original wording is never rewritten.</p></div></div>
+        <article class="card"><div class="card-head"><div><h2>1 · Upload PDF</h2><p>Headings, bold and italic, underline, lists and numbering, line breaks, links and images are extracted exactly as written.</p></div><span class="pill"><svg class="icon sm"><use href="#i-lock"/></svg> Verbatim</span></div>
+          <div class="card-body">
+            <div class="settings-row"><div><strong>Source document</strong><p id="tgFileName">No file chosen · PDF up to 20 MB</p></div>
+              <label class="btn sm" for="tgFile">Choose PDF<input id="tgFile" type="file" accept="application/pdf,.pdf" class="sr-only"></label></div>
+            <div class="switch-row"><div class="switch-copy"><strong>Keep page furniture</strong><span>Repeated headers, footers and page numbers are stripped from the text by default — switch this on to keep them.</span></div><label class="switch"><input type="checkbox" id="tgKeepFurniture" aria-label="Keep page headers, footers and page numbers"><span></span></label></div>
+            <div class="editor-actions"><button class="btn primary" id="tgExtract" type="button">Extract &amp; preview</button><span class="message" id="tgExtractMsg" role="status"></span></div>
+          </div></article>
+        <article class="card" id="tgEditorCard" hidden><div class="card-head"><div><h2>2 · Edit before publishing</h2><p>Fix wording, restyle blocks, reorder or delete anything. What you see is what gets published.</p></div><span class="pill" id="tgImageCount"></span></div>
+          <div class="card-body">
+            <div id="tgAttachments" class="tg-attachments" hidden><strong>Files found inside the PDF</strong><p class="control-hint">Telegraph cannot host files or video. Download them below and share the links yourself — links written inside the PDF stay clickable on the published page.</p><ul id="tgAttachmentList"></ul></div>
+            <div class="field"><label class="form-label" for="tgTitle">Page title</label><input class="input" id="tgTitle" type="text" maxlength="256" placeholder="Telegraph page title"></div>
+            <div class="tg-toolbar" role="toolbar" aria-label="Text formatting">
+              <button class="btn sm" type="button" data-tg-cmd="bold" title="Bold"><strong>B</strong></button>
+              <button class="btn sm" type="button" data-tg-cmd="italic" title="Italic"><em>I</em></button>
+              <button class="btn sm" type="button" data-tg-cmd="underline" title="Underline"><u>U</u></button>
+              <button class="btn sm" type="button" data-tg-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+              <button class="btn sm" type="button" data-tg-cmd="formatBlock:&lt;h3&gt;" title="Heading">H3</button>
+              <button class="btn sm" type="button" data-tg-cmd="formatBlock:&lt;h4&gt;" title="Subheading">H4</button>
+              <button class="btn sm" type="button" data-tg-cmd="formatBlock:&lt;p&gt;" title="Paragraph">P</button>
+              <button class="btn sm" type="button" data-tg-cmd="insertUnorderedList" title="Bulleted list">• List</button>
+              <button class="btn sm" type="button" data-tg-cmd="insertOrderedList" title="Numbered list">1. List</button>
+              <button class="btn sm" type="button" data-tg-cmd="removeFormat" title="Clear formatting">Clear</button>
+            </div>
+            <div id="tgEditor" class="tg-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Telegraph page content" spellcheck="true"></div>
+            <div class="tg-publish-grid">
+              <div class="field"><label class="form-label" for="tgToken">Telegraph access token</label><input class="input" id="tgToken" type="password" autocomplete="off" placeholder="Paste a token, or leave empty to use the server token"><p class="field-hint">Get one from <span class="code">api.telegra.ph/createAccount</span>. It stays in this tab and is never stored.</p></div>
+              <div class="field"><label class="form-label" for="tgAuthor">Author name <span class="tg-optional">(optional)</span></label><input class="input" id="tgAuthor" type="text" maxlength="128" placeholder="Shown on the page"></div>
+              <div class="field"><label class="form-label" for="tgAuthorUrl">Author link <span class="tg-optional">(optional)</span></label><input class="input" id="tgAuthorUrl" type="url" maxlength="256" placeholder="https://example.com"></div>
+            </div>
+            <div class="editor-actions"><button class="btn primary" id="tgPublish" type="button">Publish to Telegraph</button><span class="message" id="tgPublishMsg" role="status"></span></div>
+            <div class="tg-result" id="tgResult" hidden><span class="notice-icon"><svg class="icon"><use href="#i-link"/></svg></span><div><strong>Published</strong><p><a class="text-link" id="tgResultLink" href="#" target="_blank" rel="noopener noreferrer"></a></p></div><button class="btn sm" id="tgCopy" type="button">Copy link</button></div>
+          </div></article>
+        <div class="security-note"><svg class="icon"><use href="#i-shield"/></svg><p><strong>What “verbatim” means here:</strong> wording, paragraph order, headings, bold/italic, underline and strikethrough, lists and numbering, links, line breaks, paragraph spacing, tables (as monospace blocks) and images are kept exactly as in the PDF. Repeated headers, footers and page numbers are removed unless you switch that off. Telegraph’s own theme controls font family, font size, colours and margins — its API does not accept them, so no converter can set them. Telegraph cannot host video or arbitrary files: embedded files are offered for download above, and links inside the PDF stay clickable. Publishing creates a public page; confirm before you publish.</p></div>
+      </section>
       <section class="page" data-page="/recovery" aria-labelledby="recoveryTitle" hidden>
         <div class="page-heading">
           <div><div class="eyebrow">Account continuity</div><h1 id="recoveryTitle" tabindex="-1">Recovery center</h1><p>Secure a separate Telegram session and manage account recovery tools.</p></div>
@@ -208,7 +267,7 @@ const $ = id => document.getElementById(id);
 const LS = {get:k=>{try{return localStorage.getItem(k)||''}catch(_){return ''}}, set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}, del:k=>{try{localStorage.removeItem(k)}catch(_){}}};
 const sharedToken = new URLSearchParams(location.search).get('token') || '';
 const themes = [['paper','Bright'],['ocean','Ocean'],['slate','Slate'],['ember','Ember']];
-const pages = {'/overview':'Overview','/channels':'Channels','/configuration':'Configuration','/activity':'Activity','/recovery':'Recovery center','/settings':'Settings'};
+const pages = {'/overview':'Overview','/channels':'Channels','/configuration':'Configuration','/activity':'Activity','/telegraph':'Telegraph publisher','/recovery':'Recovery center','/settings':'Settings'};
 const app = {guestKey:LS.get('tcd_guest'),token:LS.get('tcd_token'),theme:LS.get('tcd_theme')||'paper',me:null,requireLogin:false,allowRegistration:true,ready:false,authMode:'login',page:'/overview',status:null,config:null,events:[],dirty:false,refreshing:false,epoch:0,seenChallenge:null,recovery:null,openChallengeKey:null,recAction:null,recBusy:false,recQrUrl:'',recQrTimer:null,recMessagesTimer:null};
 if(!themes.some(([id])=>id===app.theme)) app.theme='paper';
 const esc = value => String(value==null?'':value).replace(/[&<>"']/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -230,7 +289,7 @@ document.querySelectorAll('[data-theme-choice]').forEach(button=>button.addEvent
 $('themeBtn').addEventListener('click',toggleTheme);
 
 function currentPath(){
-  const old={'#overview':'/overview','#groups':'/channels','#channels':'/channels','#config':'/configuration','#configuration':'/configuration','#activity':'/activity','#recovery':'/recovery','#settings':'/settings'};
+  const old={'#overview':'/overview','#groups':'/channels','#channels':'/channels','#config':'/configuration','#configuration':'/configuration','#activity':'/activity','#telegraph':'/telegraph','#recovery':'/recovery','#settings':'/settings'};
   if(old[location.hash]){const path=old[location.hash];history.replaceState({},'',path+location.search);return path}
   const path=location.pathname.replace(/\/$/,'')||'/overview';
   if(path==='/index.html')return '/overview';
@@ -242,6 +301,7 @@ function showPage(path,{push=false,focus=false}={}){
   if(push && (location.pathname.replace(/\/$/,'')||'/overview')!==path)history.pushState({},'',path+location.search);
   app.page=path;
   if(path==='/recovery'&&app.ready)renderRecovery();
+  if(path==='/telegraph'&&app.ready)tgLoadStatus();
   document.querySelectorAll('[data-page]').forEach(section=>{section.hidden=section.dataset.page!==path});
   document.querySelectorAll('.nav-link[data-route]').forEach(link=>{const on=link.dataset.route===path;link.classList.toggle('active',on);if(on)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
   $('pageTitle').textContent=pages[path]; document.title=pages[path]+' · Relay'; closeMenu();
@@ -616,6 +676,89 @@ function updateIdentity(me){
   $('accountActionTitle').textContent=guest?'Account access':'Session';$('accountActionDetail').textContent=guest?'Signing in opens a separate workspace.':'Signing out disconnects recovery but does not stop a running bot.';
   $('guestBanner').hidden=!guest;$('topAuth').hidden=!guest;renderRecovery();
 }
+// ---- Telegraph publisher -------------------------------------------------
+const TG_MAX_PDF=20*1024*1024;
+let tgStatusLoaded=false;
+function tgMsg(id,text,kind){const el=$(id);el.className='message '+(kind||'');el.textContent=text||''}
+async function tgBase64(file){
+  if(!file)throw new Error('Choose a PDF file first.');
+  if(file.size>TG_MAX_PDF)throw new Error('Choose a PDF under 20 MB.');
+  const bytes=new Uint8Array(await file.arrayBuffer());let result='';
+  for(let i=0;i<bytes.length;i+=0x8000)result+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  return btoa(result);
+}
+async function tgLoadStatus(){
+  if(tgStatusLoaded)return;tgStatusLoaded=true;
+  try{
+    const status=await api('/api/telegraph/status');
+    $('tgToken').placeholder=status.token_configured?'Using the server’s TELEGRAPH_ACCESS_TOKEN (or paste your own)':'Paste your Telegraph access token';
+  }catch(error){/* status is cosmetic only */}
+}
+$('tgFile').addEventListener('change',()=>{
+  const file=$('tgFile').files[0];
+  $('tgFileName').textContent=file?file.name+' · '+count(Math.max(1,Math.round(file.size/1024)),'KB'):'No file chosen · PDF up to 20 MB';
+  tgMsg('tgExtractMsg','');
+});
+$('tgExtract').addEventListener('click',async()=>{
+  const file=$('tgFile').files[0];
+  if(!file){tgMsg('tgExtractMsg','Choose a PDF file first.','warn');return}
+  busy($('tgExtract'),true,'Extracting…');tgMsg('tgExtractMsg','');
+  try{
+    const data=await api('/api/telegraph/extract',{method:'POST',body:JSON.stringify({pdf:await tgBase64(file),filename:file.name,keep_furniture:$('tgKeepFurniture').checked})});
+    $('tgTitle').value=data.title||'';
+    $('tgEditor').innerHTML=data.html||'<p></p>';
+    $('tgImageCount').textContent=data.images?count(data.images,'image')+' extracted':'No images';
+    tgRenderAttachments(data.attachments||[]);
+    $('tgResult').hidden=true;tgMsg('tgPublishMsg','');
+    $('tgEditorCard').hidden=false;
+    tgMsg('tgExtractMsg','Wording extracted verbatim — edit below before publishing.','ok');
+    $('tgEditorCard').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  }catch(error){tgMsg('tgExtractMsg',error.message,'error')}
+  finally{busy($('tgExtract'),false)}
+});
+function tgRenderAttachments(list){
+  const box=$('tgAttachments'),ul=$('tgAttachmentList');
+  if(!list||!list.length){box.hidden=true;ul.innerHTML='';return}
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  ul.innerHTML=list.map(a=>{
+    const size=a.size>=1048576?(a.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(a.size/1024))+' KB';
+    return a.data
+      ? '<li><a class="text-link" href="data:application/octet-stream;base64,'+a.data+'" download="'+esc(a.name)+'">'+esc(a.name)+'</a> · '+size+'</li>'
+      : '<li>'+esc(a.name)+' · '+size+' — too large to transfer through the dashboard</li>';
+  }).join('');
+  box.hidden=false;
+}
+document.querySelectorAll('[data-tg-cmd]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    const parts=button.dataset.tgCmd.split(':'),command=parts[0],argument=parts.slice(1).join(':')||null;
+    $('tgEditor').focus();
+    document.execCommand('formatBlock'===command?'formatBlock':command,false,argument);
+  });
+});
+$('tgPublish').addEventListener('click',async()=>{
+  const html=$('tgEditor').innerHTML.trim();
+  if(!html||html==='<br>'){tgMsg('tgPublishMsg','Extract a PDF and add some content first.','warn');return}
+  const title=$('tgTitle').value.trim();
+  const approved=await askConfirm('Publish to Telegraph?','This creates a PUBLIC page on telegra.ph with the content shown in the editor. Anyone with the link can read it. Nothing is published without this confirmation.','Publish');
+  if(!approved)return;
+  busy($('tgPublish'),true,'Publishing…');tgMsg('tgPublishMsg','');
+  try{
+    const data=await api('/api/telegraph/publish',{method:'POST',body:JSON.stringify({
+      html:html,title:title,token:$('tgToken').value.trim(),
+      author_name:$('tgAuthor').value.trim(),author_url:$('tgAuthorUrl').value.trim(),confirm:true
+    })});
+    $('tgResult').hidden=false;
+    $('tgResultLink').href=data.url;$('tgResultLink').textContent=data.url;
+    tgMsg('tgPublishMsg','Published successfully.','ok');
+    toast('Published to Telegraph','ok');
+  }catch(error){tgMsg('tgPublishMsg',error.message,'error')}
+  finally{busy($('tgPublish'),false)}
+});
+$('tgCopy').addEventListener('click',async()=>{
+  const url=$('tgResultLink').href;
+  try{await navigator.clipboard.writeText(url);toast('Link copied','ok')}
+  catch(error){toast('Copy failed — select the link manually','error')}
+});
 async function init(){
   const epoch=++app.epoch;setConnection('connecting');
   try{

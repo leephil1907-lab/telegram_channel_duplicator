@@ -82,11 +82,11 @@ export TG_API_ID=... TG_API_HASH=... TG_PHONE=...
 Run without Compose:
 
 ```bash
-docker build -t telegram-channel-duplicator:0.8.1 .
+docker build -t telegram-channel-duplicator:0.9.0 .
 docker run -d --name tcd -p 8000:8000 \
   -v tcd-data:/app/data \
   -e TCD_REQUIRE_LOGIN=1 -e TCD_SECURE_COOKIES=0 \
-  telegram-channel-duplicator:0.8.1
+  telegram-channel-duplicator:0.9.0
 ```
 
 ## HTTPS / reverse proxy

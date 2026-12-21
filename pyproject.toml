@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "telegram-channel-duplicator"
-version = "0.8.1"
+version = "0.9.0"
 description = "Telegram channel mirroring, recovery and verbatim PDF-to-Telegraph publishing"
 readme = "README.md"
 requires-python = ">=3.9"

@@ -1,5 +1,68 @@
 # Architecture & change history
 
+## Unreleased — Telegraph fidelity upgrade (fonts, styles, media, structure)
+
+- **Style from font names**: bold/italic now come from span flags *and*
+  font names (`…-Bold`/`…-Black`/`…-Heavy`, `…-Italic`/`…-Oblique`), while
+  avoiding false positives (a "Monotype" face is not monospace).
+- **Underline and strikethrough** are detected from drawn rules beneath or
+  through the text and become `<u>`/`<s>` nodes; **hyperlinks** from URI
+  link annotations become `<a href>` nodes (http/https/mailto only).
+- **PDF outline (bookmarks) drives heading levels** when present: the
+  shallowest outline level maps to Telegraph's `<h3>`, deeper levels to
+  `<h4>`.
+- **Two-column pages** are detected (clear gutter, ≥6 blocks, spanning
+  content only above/below the columns) and read left column then right;
+  any doubt falls back to top-to-bottom order. **Bordered tables** are
+  extracted in row/cell order into a single `<pre>` block (Telegraph has no
+  table tag) and their cells are never duplicated or lost.
+- **Page furniture** — repeated headers/footers and page numbers — is
+  stripped by default from the top/bottom page bands only, so the same
+  words in the body survive. Opt out via `strip_page_furniture=False`,
+  `--keep-page-furniture`, or the dashboard's *Keep page furniture* switch.
+- **Embedded files** (video clips, archives) are listed by
+  `extract_attachments()` and offered for download in the dashboard because
+  Telegraph cannot host arbitrary files or video; links written in the PDF
+  stay clickable on the published page. **Oversized images** are downscaled
+  (≤4000 px, JPEG q85) before upload so a single big image cannot fail the
+  whole publish.
+- **`ensure_telegraph_nodes`** runs at publish time as a final schema guard
+  (root-level blocks only, `<li>`-only lists, figures around stray images,
+  unknown tags unwrapped instead of rejected), and
+  `pdf-to-telegraph --preview [FILE|-]` renders the converted HTML locally
+  without a token so the wording can be checked before anything is
+  published. `find_tables()` output is suppressed so CLI stdout stays clean.
+- Offline coverage for each behaviour (149 tests), including CLI preview,
+  the furniture switch, attachment listing and the shrink path.
+
+## v0.9.0 — in-app Telegraph publisher with edit-before-publish
+
+- The dashboard gains a **Telegraph** workspace page: upload a PDF, extract
+  its wording verbatim, edit the structured content in a rich-text editor
+  (headings, bold/italic/underline/strike, lists), then publish and receive
+  the finished Telegraph URL. Publishing requires an explicit confirmation
+  and an access token (typed per tab, or the server's
+  `TELEGRAPH_ACCESS_TOKEN`); every publish is recorded in the activity log.
+- Extraction recognises ordered lists (`1.` / `2)` sequences starting at 1 →
+  `<ol>`) and bullet glyphs → `<ul>`; any other numbering (`5.`, `a)`) stays
+  literal text so numbering is never silently renumbered. Monospaced runs
+  become `<code>`/`<pre>` (adjacent code blocks merge). Headings scale to
+  the document's body font size instead of absolute points, so large-print
+  and slide-style PDFs keep their structure.
+- The publisher's HTML bridge renders nodes to editor HTML and parses edited
+  HTML back through a strict whitelist matching Telegraph's tag set:
+  scripts/styles are dropped, `javascript:` links lose their href, h1/h2 map
+  to Telegraph's h3, external image URLs are rejected with a clear error, and
+  only images extracted from the PDF can be published.
+- Fixed the publisher emitting nested `children` arrays that Telegraph's
+  node schema rejects; extraction now performs no network I/O (image bytes
+  ride on the nodes and upload only at publish time, deduplicated by hash),
+  and the deprecated `fitz` import was replaced with `pymupdf`.
+- Offline tests cover verbatim text, reading order, bold/italic, heading
+  scaling, lists/numbering, code blocks, the HTML round-trip, parser
+  security, upload-before-createPage ordering, image dedup, and the
+  dashboard's extract → edit → confirm → publish flow.
+
 ## v0.8.1 — Telegram phone/code and conditional two-step login
 
 - Both hosted mirroring and recovery request a code through the real Telethon client,

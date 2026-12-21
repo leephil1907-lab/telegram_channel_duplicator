@@ -317,3 +317,18 @@ def test_cli_bad_config_exit_code(tmp_path, monkeypatch):
 
     monkeypatch.chdir(tmp_path)
     assert main(["--check"]) == 2
+
+
+def test_python_package_version_matches_pyproject():
+    """pyproject.toml and __version__ must not drift apart at release time."""
+    import re
+    from pathlib import Path
+
+    from telegram_channel_duplicator import __version__
+
+    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    match = re.search(r'^version = "([^"]+)"', pyproject.read_text(encoding="utf8"), re.M)
+    assert match, "pyproject.toml must declare a version"
+    assert match.group(1) == __version__, (
+        f"pyproject version {match.group(1)!r} != __version__ {__version__!r}"
+    )
