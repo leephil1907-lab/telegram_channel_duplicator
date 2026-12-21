@@ -378,7 +378,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return self._json({"error": "Content-Type must be application/json"}, 415)
         try:
             if path in ("/api/telegraph/extract", "/api/telegraph/publish"):
-                max_bytes = 25_000_000  # base64 PDFs and edited HTML with inline images
+                max_bytes = 30_000_000  # accommodates a 20 MiB PDF after base64 expansion and JSON overhead
             elif path == "/api/recovery/import":
                 max_bytes = 1_500_000
             else:
