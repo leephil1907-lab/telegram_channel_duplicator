@@ -1244,10 +1244,16 @@ def publish_nodes(
     http = session or requests.Session()
     _materialize_images(nodes, http)
     _validate_img_srcs(nodes)
+    content_json = json.dumps(nodes, ensure_ascii=False)
+    if len(content_json.encode("utf8")) > 64 * 1024:
+        raise ConversionError(
+            "Telegraph page content exceeds the API's 64 KB limit. "
+            "Split the article into smaller pages or reduce its content."
+        )
     payload: dict[str, Any] = {
         "access_token": token,
         "title": (title.strip() or "Untitled")[:256],
-        "content": json.dumps(nodes, ensure_ascii=False),
+        "content": content_json,
         "return_content": "false",
     }
     if author_name:
