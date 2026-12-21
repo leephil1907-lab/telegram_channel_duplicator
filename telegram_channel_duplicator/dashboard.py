@@ -544,7 +544,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": False, "error": "Nothing to publish — extract a PDF first."}, 400)
             if len(html_in) > 24_000_000:
                 return self._json({"ok": False, "error": "The page content is too large."}, 413)
-            token = str(body.get("token") or "").strip() or os.getenv("TELEGRAPH_ACCESS_TOKEN", "")
+            supplied_token = str(body.get("token") or "").strip()
+            server_token = os.getenv("TELEGRAPH_ACCESS_TOKEN", "").strip()
+            # A server-wide publishing credential must never be usable by
+            # anonymous guest workspaces. Guests may still provide their own
+            # per-request token, which is not persisted.
+            if server_token and not supplied_token and identity.is_guest:
+                return self._json({
+                    "ok": False,
+                    "error": "Sign in to use the server-configured Telegraph token, or paste your own token.",
+                }, 403)
+            token = supplied_token or server_token
             if not token:
                 return self._json({
                     "ok": False,
