@@ -242,6 +242,14 @@ def test_publish_requires_token(tmp_path: Path):
         publish_pdf(pdf, token="")
 
 
+def test_publish_rejects_content_over_telegraph_limit_before_api_call():
+    session = _FakeSession()
+    nodes = [{"tag": "p", "children": ["x" * (64 * 1024)]}]
+    with pytest.raises(ConversionError, match="64 KB"):
+        pdf_telegraph.publish_nodes(nodes, token="t", session=session)
+    assert session.calls == []
+
+
 def test_publish_maps_api_error(tmp_path: Path):
     pdf = tmp_path / "doc.pdf"
     doc = pymupdf.open()
