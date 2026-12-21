@@ -495,6 +495,29 @@ def test_telegraph_extract_edit_publish_flow(dash):
     assert manager.workspace_count() >= 1
 
 
+def test_guest_cannot_use_server_telegraph_token(dash, monkeypatch):
+    server, _manager = dash
+    server.telegraph_session = _FakeTelegraphSession()
+    monkeypatch.setenv("TELEGRAPH_ACCESS_TOKEN", "server-token")
+    payload = {"html": "<p>Test article</p>", "title": "Test article", "confirm": True}
+
+    code, result, _ = request(
+        server, "/api/telegraph/publish", method="POST",
+        body=payload, headers=gh(),
+    )
+    assert code == 403
+    assert "Sign in" in result["error"]
+
+    code, result, _ = request(
+        server, "/api/telegraph/publish", method="POST",
+        body={**payload, "token": "personal-token"}, headers=gh(),
+    )
+    assert code == 200, result
+    created = [c for c in server.telegraph_session.calls if c[0].endswith("/createPage")]
+    assert len(created) == 1
+    assert created[0][1]["data"]["access_token"] == "personal-token"
+
+
 def test_telegraph_extract_rejects_bad_input(dash):
     server, _manager = dash
     code, err, _ = request(
