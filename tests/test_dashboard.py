@@ -580,3 +580,67 @@ def test_telegraph_extract_furniture_option_and_attachments(dash):
     assert isinstance(attachments, list) and len(attachments) == 1
     assert attachments[0]["name"] == "clip.mp4"
     assert attachments[0]["data"], "small files arrive as base64 downloads"
+
+
+def test_telegraph_ping_reports_transport(dash, monkeypatch):
+    """GET /api/telegraph/ping proves outbound HTTPS + token in one call."""
+    import requests as _requests
+    server, _manager = dash
+    monkeypatch.setenv("TELEGRAPH_ACCESS_TOKEN", "tok")
+
+    class Resp:
+        status_code = 200
+
+        def json(self):
+            return {"ok": True, "result": {"short_name": "relay"}}
+
+    monkeypatch.setattr(
+        "telegram_channel_duplicator.dashboard.requests.get",
+        lambda url, timeout=None: Resp(),
+    )
+    monkeypatch.setattr(
+        "telegram_channel_duplicator.dashboard.requests.post",
+        lambda url, data=None, timeout=None: Resp(),
+    )
+    code, body, _ = request(server, "/api/telegraph/ping", headers=gh())
+    assert code == 200, body
+    assert body["ok"] is True
+    assert body["probes"]["connect"] == {"ok": True, "status": 200}
+    assert body["probes"]["token"]["ok"] is True
+    assert body["probes"]["upload_host"]["ok"] is True
+    assert isinstance(body["elapsed_ms"], int)
+
+
+def test_telegraph_ping_surfaces_connection_errors(dash, monkeypatch):
+    import requests as _requests
+    server, _manager = dash
+
+    def boom(url, timeout=None):
+        raise _requests.exceptions.ConnectionError("no route to host")
+
+    monkeypatch.setattr(
+        "telegram_channel_duplicator.dashboard.requests.get", boom
+    )
+    code, body, _ = request(server, "/api/telegraph/ping", headers=gh())
+    assert code == 200, body
+    assert body["ok"] is False
+    assert "ConnectionError" in body["probes"]["connect"]["error"]
+
+
+def test_telegraph_publish_network_error_names_exception(dash, monkeypatch):
+    """A transport failure during publish reports the exception class, not a vague hint."""
+    import requests as _requests
+    server, _manager = dash
+
+    def boom(*args, **kwargs):
+        raise _requests.exceptions.ConnectTimeout("connect timed out: api.telegra.ph")
+
+    monkeypatch.setattr(_requests.Session, "post", boom)
+    code, err, _ = request(
+        server, "/api/telegraph/publish", method="POST",
+        body={"html": "<p>hi</p>", "title": "T", "token": "tok", "confirm": True},
+        headers=gh(),
+    )
+    assert code == 502, err
+    assert "ConnectTimeout" in err["error"]
+    assert "Could not reach Telegraph" in err["error"]

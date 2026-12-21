@@ -14,6 +14,7 @@ import json
 import os
 import re
 import tempfile
+import time
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -318,7 +319,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             )
 
         if path not in {"/api/status", "/api/events", "/api/config", "/api/recovery/status",
-                        "/api/telegraph/status"}:
+                        "/api/telegraph/status", "/api/telegraph/ping"}:
             return self._json({"error": "not found"}, 404)
         error, status = self._guard()
         if error:
@@ -329,6 +330,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if path == "/api/telegraph/status":
             # Never expose the token itself, only whether the server has one.
             return self._json({"token_configured": bool(os.getenv("TELEGRAPH_ACCESS_TOKEN"))})
+        if path == "/api/telegraph/ping":
+            return self._telegraph_ping()
         ws = self._workspace(identity)
 
         if path == "/api/recovery/status":
@@ -362,6 +365,70 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 }
             )
         return self._json({"error": "not found"}, 404)
+
+    def _telegraph_ping(self) -> None:
+        """Probe Telegraph from this instance so transport faults are visible.
+
+        GET connectivity, then a side-effect-free ``getAccountInfo`` POST that
+        also proves the configured token works — the same HTTPS stack the
+        publish path uses.
+        """
+        started = time.monotonic()
+        probes: Dict[str, Any] = {}
+
+        def _probe(name: str, call: Any) -> Any:
+            try:
+                return call()
+            except requests.RequestException as exc:
+                probes[name] = {
+                    "ok": False,
+                    "error": f"{type(exc).__name__}: {exc}"[:400],
+                }
+                return None
+
+        response = _probe(
+            "connect",
+            lambda: requests.get("https://api.telegra.ph/", timeout=(4, 8)),
+        )
+        if response is not None:
+            probes["connect"] = {"ok": True, "status": response.status_code}
+
+        token = os.getenv("TELEGRAPH_ACCESS_TOKEN", "")
+        if not token:
+            probes["token"] = {"ok": False, "error": "no server token configured"}
+        elif probes.get("connect", {}).get("ok"):
+            def _account_call() -> Any:
+                return requests.post(
+                    "https://api.telegra.ph/getAccountInfo",
+                    data={"access_token": token, "fields": '["short_name"]'},
+                    timeout=(4, 8),
+                )
+
+            account = _probe("token", _account_call)
+            if account is not None:
+                try:
+                    payload = account.json()
+                except ValueError:
+                    payload = {}
+                probes["token"] = {
+                    "ok": bool(payload.get("ok")),
+                    "status": account.status_code,
+                    "error": payload.get("error"),
+                }
+
+        if probes.get("connect", {}).get("ok"):
+            upload = _probe(
+                "upload_host",
+                lambda: requests.get("https://telegra.ph/", timeout=(4, 8)),
+            )
+            if upload is not None:
+                probes["upload_host"] = {"ok": True, "status": upload.status_code}
+
+        self._json({
+            "ok": bool(probes.get("connect", {}).get("ok")),
+            "probes": probes,
+            "elapsed_ms": int((time.monotonic() - started) * 1000),
+        })
 
     def do_POST(self):
         self._begin()
@@ -567,10 +634,16 @@ class DashboardHandler(BaseHTTPRequestHandler):
             except PdfConversionError as exc:
                 return self._json({"ok": False, "error": str(exc)}, 400)
             except requests.RequestException as exc:
-                logger.warning("Telegraph publish failed ({})", type(exc).__name__)
+                logger.warning(
+                    "Telegraph publish failed ({}: {})",
+                    type(exc).__name__, str(exc)[:300],
+                )
                 return self._json({
                     "ok": False,
-                    "error": "Could not reach Telegraph. Check the network and try again.",
+                    "error": (
+                        "Could not reach Telegraph. Check the network and try again. "
+                        f"({type(exc).__name__}: {str(exc)[:300]})"
+                    ),
                 }, 502)
             ws.store.event("telegraph", f"Published '{title}' to {url}", "SUCCESS")
             return self._json({"ok": True, "url": url})
