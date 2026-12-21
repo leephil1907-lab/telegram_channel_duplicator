@@ -231,10 +231,40 @@ avoiding duplicate authentication and worker-management paths.
 The repository also provides a separate `pdf-to-telegraph` command. It extracts
 text directly from the source PDF with PyMuPDF and publishes it through the
 official Telegraph API. It does **not** summarise, translate, paraphrase or
-otherwise rewrite the PDF wording. Bold/italic spans and extracted images are
-preserved where Telegraph supports them.
+otherwise rewrite the PDF wording. Headings (driven by the PDF outline when
+one exists), bold/italic spans — detected from flags *and* font names —
+underline and strikethrough, hyperlinks, lists and numbering, line breaks,
+paragraph spacing, two-column reading order, bordered tables (as monospace
+blocks) and extracted images are preserved where Telegraph supports them.
+Repeated page headers, footers and page numbers are stripped from the text
+by default (`--keep-page-furniture` keeps them). Embedded files such as
+video clips cannot be hosted by Telegraph — the dashboard lists them for
+download instead, and links written in the PDF stay clickable.
 
-Install dependencies and set up a Telegraph token:
+### In the dashboard (edit before publishing)
+
+Open **Telegraph** in the dashboard to use the same converter as a guided
+flow:
+
+1. Choose a PDF (up to 20 MB) and select **Extract & preview**. The wording
+   is extracted verbatim; headings, formatting, links, lists, tables and
+   images become structured, editable content — nothing is sent to
+   Telegraph yet. Repeated headers, footers and page numbers are removed
+   unless **Keep page furniture** is switched on first. Files embedded in
+   the PDF (video clips, archives) are listed as downloads in step 2,
+   because Telegraph cannot host them.
+2. Edit the page: fix wording, restyle blocks with the toolbar (bold,
+   italic, underline, strikethrough, H3/H4, lists), set the title and
+   optional author details. The token field accepts a per-tab token or
+   stays empty to use the server's `TELEGRAPH_ACCESS_TOKEN`.
+3. Select **Publish to Telegraph** and confirm. The page is created and the
+   finished Telegraph URL is shown and copied to your clipboard; the
+   publish is recorded in the activity log.
+
+Publishing always requires explicit confirmation, and only images extracted
+from the PDF can be embedded — external image URLs are rejected.
+
+Install dependencies and set up a Telegraph token (CLI alternative):
 
 ```bash
 python -m pip install -e .
@@ -247,6 +277,13 @@ Optional metadata:
 ```bash
 pdf-to-telegraph document.pdf --title "Document title" \
   --author-name "Publisher" --author-url "https://example.com"
+```
+
+Convert without publishing — the wording can be checked locally first
+(no token, no network):
+
+```bash
+pdf-to-telegraph document.pdf --preview page.html   # or --preview for stdout
 ```
 
 The command prints the published Telegraph URL. It uploads embedded images

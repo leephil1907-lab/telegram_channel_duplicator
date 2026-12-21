@@ -1,7 +1,7 @@
 services:
   duplicator:
     build: .
-    image: telegram-channel-duplicator:0.8.1
+    image: telegram-channel-duplicator:0.9.0
     container_name: telegram-channel-duplicator
     restart: unless-stopped
     ports:

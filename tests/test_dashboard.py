@@ -96,7 +96,7 @@ def test_health_html_and_guest_creation(dash):
         'id="allEvents"', 'id="confirmDialog"', 'id="challengeDialog"', "brand-name",
     ):
         assert marker in html
-    for path in ("/overview", "/channels", "/configuration", "/activity", "/recovery", "/settings"):
+    for path in ("/overview", "/channels", "/configuration", "/activity", "/telegraph", "/recovery", "/settings"):
         status, route_html, _ = request(server, path)
         assert status == 200
         assert f'data-page="{path}"' in route_html
@@ -396,3 +396,187 @@ def test_head_returns_headers_without_body_for_deep_links_and_health(dash):
         assert response.status == 200 and int(response.getheader("Content-Length")) > 0
         assert response.read() == b""
         conn.close()
+
+
+# ------------------------------------------------- Telegraph publisher API
+def _sample_pdf_b64() -> str:
+    import base64
+
+    import pymupdf
+
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), "Setup Guide", fontsize=24)
+    page.insert_text((72, 110), "1. Install the package")
+    page.insert_text((72, 134), "2. Run the wizard")
+    data = doc.tobytes()
+    doc.close()
+    return base64.b64encode(data).decode("ascii")
+
+
+class _FakeTelegraphSession:
+    """Stands in for requests against api.telegra.ph in offline tests."""
+
+    def __init__(self):
+        self.calls = []
+
+    def post(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+
+        class Response:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                if url.endswith("/upload"):
+                    return [{"src": "/file/fake.png"}]
+                return {"ok": True, "result": {"url": "https://telegra.ph/fake-page"}}
+
+        return Response()
+
+
+def test_telegraph_status_reports_token_presence(dash):
+    server, _manager = dash
+    code, status, _ = request(server, "/api/telegraph/status", headers=gh())
+    assert code == 200
+    assert status == {"token_configured": False}
+
+
+def test_telegraph_extract_edit_publish_flow(dash):
+    server, manager = dash
+    server.telegraph_session = _FakeTelegraphSession()
+
+    # 1. Upload PDF -> editable HTML (verbatim, structured).
+    code, extracted, _ = request(
+        server, "/api/telegraph/extract", method="POST",
+        body={"pdf": _sample_pdf_b64(), "filename": "setup-guide.pdf"}, headers=gh(),
+    )
+    assert code == 200, extracted
+    assert extracted["title"] == "Setup Guide"          # taken from the heading
+    assert "<h3>Setup Guide</h3>" in extracted["html"]
+    assert "<ol><li>Install the package</li><li>Run the wizard</li></ol>" in extracted["html"]
+
+    # 2. The user edits the HTML before publishing (edit-before-publish).
+    edited = extracted["html"].replace(
+        "<li>Run the wizard</li>", "<li>Run the wizard, then celebrate</li>"
+    )
+
+    # 3. Publishing without explicit confirmation is refused.
+    code, err, _ = request(
+        server, "/api/telegraph/publish", method="POST",
+        body={"html": edited, "title": "Setup Guide", "token": "tok"}, headers=gh(),
+    )
+    assert code == 400 and "confirmation" in err["error"]
+
+    # 4. Publishing without any token is refused with guidance.
+    code, err, _ = request(
+        server, "/api/telegraph/publish", method="POST",
+        body={"html": edited, "title": "Setup Guide", "confirm": True}, headers=gh(),
+    )
+    assert code == 400 and "token" in err["error"].lower()
+
+    # 5. Confirmed publish uploads and creates the page, returning the URL.
+    code, result, _ = request(
+        server, "/api/telegraph/publish", method="POST",
+        body={"html": edited, "title": "Setup Guide", "token": "tok", "confirm": True},
+        headers=gh(),
+    )
+    assert code == 200, result
+    assert result["url"] == "https://telegra.ph/fake-page"
+    created = [c for c in server.telegraph_session.calls if c[0].endswith("/createPage")]
+    assert len(created) == 1
+    # The edited wording is what reaches Telegraph, not the original extract.
+    assert "celebrate" in created[0][1]["data"]["content"]
+
+    # 6. The publish is auditable in the workspace activity log.
+    code, events, _ = request(server, "/api/events", headers=gh())
+    assert code == 200
+    assert any(e["kind"] == "telegraph" for e in events["events"])
+    assert manager.workspace_count() >= 1
+
+
+def test_telegraph_extract_rejects_bad_input(dash):
+    server, _manager = dash
+    code, err, _ = request(
+        server, "/api/telegraph/extract", method="POST", body={}, headers=gh(),
+    )
+    assert code == 400 and "Choose a PDF" in err["error"]
+
+    code, err, _ = request(
+        server, "/api/telegraph/extract", method="POST",
+        body={"pdf": "!!!not-base64!!!", "filename": "x.pdf"}, headers=gh(),
+    )
+    assert code == 400 and "base64" in err["error"]
+
+    code, err, _ = request(
+        server, "/api/telegraph/extract", method="POST",
+        body={"pdf": "", "filename": "x.pdf"}, headers=gh(),
+    )
+    assert code == 400
+
+
+def test_telegraph_publish_rejects_external_images(dash):
+    server, _manager = dash
+    code, err, _ = request(
+        server, "/api/telegraph/publish", method="POST",
+        body={"html": '<p>hi</p><img src="https://evil.example/a.png">',
+              "title": "T", "token": "tok", "confirm": True},
+        headers=gh(),
+    )
+    assert code == 400 and "External images" in err["error"]
+
+
+def test_telegraph_endpoints_respect_shared_token(dash):
+    server, _manager = dash
+    server.token = "sekret"
+    code, err, _ = request(server, "/api/telegraph/status", headers=gh())
+    assert code == 401
+    code, err, _ = request(
+        server, "/api/telegraph/extract", method="POST",
+        body={"pdf": _sample_pdf_b64(), "filename": "x.pdf"}, headers=gh(),
+    )
+    assert code == 401
+    # With the shared token the same calls succeed.
+    code, status, _ = request(
+        server, "/api/telegraph/status", headers={**gh(), "X-Token": "sekret"}
+    )
+    assert code == 200 and status["token_configured"] is False
+
+
+def test_telegraph_extract_furniture_option_and_attachments(dash):
+    import base64
+
+    import pymupdf
+
+    server, _manager = dash
+    doc = pymupdf.open()
+    for page_number in (1, 2):
+        page = doc.new_page()
+        page.insert_text((72, 30), "COMPANY HEADER", fontsize=9)
+        page.insert_text((72, 400), f"Body paragraph {page_number}")
+    doc.embfile_add("clip.mp4", b"\x00\x01clip", filename="clip.mp4")
+    encoded = base64.b64encode(doc.tobytes()).decode("ascii")
+    doc.close()
+
+    # keep_furniture=true keeps repeated headers and page numbers in the text.
+    code, kept, _ = request(
+        server, "/api/telegraph/extract", method="POST",
+        body={"pdf": encoded, "filename": "report.pdf", "keep_furniture": True},
+        headers=gh(),
+    )
+    assert code == 200, kept
+    assert "COMPANY HEADER" in kept["html"]
+
+    # Default: furniture stripped, wording untouched, attachments listed.
+    code, stripped, _ = request(
+        server, "/api/telegraph/extract", method="POST",
+        body={"pdf": encoded, "filename": "report.pdf"},
+        headers=gh(),
+    )
+    assert code == 200, stripped
+    assert "COMPANY HEADER" not in stripped["html"]
+    assert "Body paragraph 1" in stripped["html"]
+    attachments = stripped.get("attachments")
+    assert isinstance(attachments, list) and len(attachments) == 1
+    assert attachments[0]["name"] == "clip.mp4"
+    assert attachments[0]["data"], "small files arrive as base64 downloads"

@@ -21,19 +21,30 @@ from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlparse
 
 from loguru import logger
+import requests
 import yaml
 
 from .auth import AuthError, Identity, new_guest_id, valid_guest_id
 from .account_recovery import RecoveryError
 from .recovery_backup import MAX_UPLOAD_BYTES
 from .config_controller import ConfigController, ConfigError
+from .pdf_telegraph import (
+    ConversionError as PdfConversionError,
+    convert_pdf_bytes,
+    count_images,
+    extract_attachments,
+    html_to_nodes,
+    nodes_to_html,
+    publish_nodes,
+    suggest_title,
+)
 from .workspaces import WorkspaceManager
 
 # The UI is kept as a packaged, self-contained HTML document.  Each app path is
 # served by the same shell and has a distinct, reloadable URL.
 PAGE = (Path(__file__).resolve().parent / "dashboard.html").read_text(encoding="utf8")
 _SCRIPT_HASH = base64.b64encode(hashlib.sha256(PAGE.split("<script>", 1)[1].split("</script>", 1)[0].encode("utf8")).digest()).decode("ascii")
-APP_PATHS = {"/", "/index.html", "/overview", "/channels", "/configuration", "/activity", "/recovery", "/settings"}
+APP_PATHS = {"/", "/index.html", "/overview", "/channels", "/configuration", "/activity", "/telegraph", "/recovery", "/settings"}
 
 
 _SECRET_LINE = re.compile(r"^\s*(account_phone|api_id|api_hash)\s*:", re.I)
@@ -120,12 +131,15 @@ class DashboardServer(ThreadingHTTPServer):
         token: Optional[str] = None,
         require_login: bool = False,
         secure_cookies: bool = False,
+        telegraph_session=None,
     ):
         super().__init__(address, DashboardHandler)
         self.manager = manager
         self.token = token
         self.require_login = require_login
         self.secure_cookies = secure_cookies
+        # Injectable HTTP session for Telegraph calls (tests use a fake).
+        self.telegraph_session = telegraph_session
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
@@ -303,7 +317,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 }
             )
 
-        if path not in {"/api/status", "/api/events", "/api/config", "/api/recovery/status"}:
+        if path not in {"/api/status", "/api/events", "/api/config", "/api/recovery/status",
+                        "/api/telegraph/status"}:
             return self._json({"error": "not found"}, 404)
         error, status = self._guard()
         if error:
@@ -311,6 +326,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
         identity = self._identity()
         if path == "/api/recovery/status" and identity.is_guest:
             return self._json({"error": "Sign in to use account recovery"}, 403)
+        if path == "/api/telegraph/status":
+            # Never expose the token itself, only whether the server has one.
+            return self._json({"token_configured": bool(os.getenv("TELEGRAPH_ACCESS_TOKEN"))})
         ws = self._workspace(identity)
 
         if path == "/api/recovery/status":
@@ -350,6 +368,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path not in {"/api/auth/register", "/api/auth/login", "/api/auth/logout", "/api/start",
                         "/api/stop", "/api/reset", "/api/config/validate", "/api/config", "/api/telegram/challenge",
+                        "/api/telegraph/extract", "/api/telegraph/publish",
                         "/api/recovery/connect", "/api/recovery/disconnect", "/api/recovery/challenge", "/api/recovery/resend",
                         "/api/recovery/verify", "/api/recovery/export", "/api/recovery/import",
                         "/api/recovery/codes", "/api/recovery/phone/request", "/api/recovery/phone/confirm",
@@ -358,7 +377,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
             return self._json({"error": "Content-Type must be application/json"}, 415)
         try:
-            body = self._body(max_bytes=1_500_000 if path == "/api/recovery/import" else 1024 * 1024)
+            if path in ("/api/telegraph/extract", "/api/telegraph/publish"):
+                max_bytes = 25_000_000  # base64 PDFs and edited HTML with inline images
+            elif path == "/api/recovery/import":
+                max_bytes = 1_500_000
+            else:
+                max_bytes = 1024 * 1024
+            body = self._body(max_bytes=max_bytes)
         except OverflowError as exc:
             return self._json({"error": str(exc)}, 413)
         except ValueError as exc:
@@ -408,7 +433,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return self._recovery_post(path, body, identity, ws)
 
         # No pre-approved actions: state-changing calls require an explicit flag.
-        if path in ("/api/start", "/api/stop", "/api/reset", "/api/config"):
+        if path in ("/api/start", "/api/stop", "/api/reset", "/api/config",
+                    "/api/telegraph/publish"):
             if body.get("confirm") is not True:
                 return self._json({"error": "explicit confirmation required"}, 400)
 
@@ -476,6 +502,79 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         pass
             ws.store.event("config", f"Configuration updated: {len(config['groups'])} group(s)", "SUCCESS")
             return self._json({"ok": True, "message": f"{len(config['groups'])} group(s) validated"})
+
+        if path == "/api/telegraph/extract":
+            # Stateless conversion: raw PDF in, editable HTML out. No network.
+            encoded = body.get("pdf")
+            if not isinstance(encoded, str) or not encoded.strip():
+                return self._json({"ok": False, "error": "Choose a PDF file to convert."}, 400)
+            if encoded.strip().startswith("data:") and "," in encoded:
+                encoded = encoded.split(",", 1)[1]
+            try:
+                raw = base64.b64decode(encoded, validate=True)
+            except (ValueError, binascii.Error):
+                return self._json({"ok": False, "error": "The uploaded file is not valid base64 data."}, 400)
+            if not raw:
+                return self._json({"ok": False, "error": "The uploaded PDF is empty."}, 400)
+            if len(raw) > 20 * 1024 * 1024:
+                return self._json({"ok": False, "error": "The PDF must be 20 MB or smaller."}, 413)
+            try:
+                strip = not (isinstance(body, dict) and body.get("keep_furniture") is True)
+                nodes = convert_pdf_bytes(raw, strip_page_furniture=strip)
+                html_out = nodes_to_html(nodes)
+                attachments = extract_attachments(raw)
+            except PdfConversionError as exc:
+                return self._json({"ok": False, "error": str(exc)}, 400)
+            filename = str(body.get("filename") or "document.pdf")
+            fallback = os.path.splitext(os.path.basename(filename))[0]
+            return self._json({
+                "ok": True,
+                "title": suggest_title(nodes, fallback=fallback),
+                "html": html_out,
+                "images": count_images(nodes),
+                "attachments": [
+                    {"name": a["name"], "size": a["size"], "data": a["data"]}
+                    for a in attachments
+                ],
+            })
+
+        if path == "/api/telegraph/publish":
+            html_in = body.get("html")
+            if not isinstance(html_in, str) or not html_in.strip():
+                return self._json({"ok": False, "error": "Nothing to publish — extract a PDF first."}, 400)
+            if len(html_in) > 24_000_000:
+                return self._json({"ok": False, "error": "The page content is too large."}, 413)
+            token = str(body.get("token") or "").strip() or os.getenv("TELEGRAPH_ACCESS_TOKEN", "")
+            if not token:
+                return self._json({
+                    "ok": False,
+                    "error": "A Telegraph access token is required. Paste one below or set "
+                             "TELEGRAPH_ACCESS_TOKEN on the server.",
+                }, 400)
+            title = str(body.get("title") or "").strip()[:256] or "Untitled"
+            author_name = str(body.get("author_name") or "").strip()
+            author_url = str(body.get("author_url") or "").strip()
+            try:
+                nodes = html_to_nodes(html_in)
+                url = publish_nodes(
+                    nodes,
+                    token=token,
+                    title=title,
+                    author_name=author_name or None,
+                    author_url=author_url or None,
+                    session=self.server.telegraph_session,
+                )
+            except PdfConversionError as exc:
+                return self._json({"ok": False, "error": str(exc)}, 400)
+            except requests.RequestException as exc:
+                logger.warning("Telegraph publish failed ({})", type(exc).__name__)
+                return self._json({
+                    "ok": False,
+                    "error": "Could not reach Telegraph. Check the network and try again.",
+                }, 502)
+            ws.store.event("telegraph", f"Published '{title}' to {url}", "SUCCESS")
+            return self._json({"ok": True, "url": url})
+
         return self._json({"error": "not found"}, 404)
 
     def _recovery_post(self, path, body, identity, ws):
@@ -571,6 +670,7 @@ def serve(
     allow_registration: bool = True,
     secure_cookies: bool = False,
     bot_factory=None,
+    telegraph_session=None,
 ) -> None:
     """Blocking entry point used by the CLI."""
     manager = WorkspaceManager(
@@ -585,6 +685,7 @@ def serve(
         token=token,
         require_login=require_login,
         secure_cookies=secure_cookies,
+        telegraph_session=telegraph_session,
     )
     logger.info(
         f"Dashboard http://{host}:{port} | data={manager.data_dir} | "

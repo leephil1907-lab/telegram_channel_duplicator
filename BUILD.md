@@ -1,4 +1,4 @@
-# Build notes — telegram_channel_duplicator (v0.8.1)
+# Build notes — telegram_channel_duplicator (v0.9.0)
 
 Imported from **https://github.com/leephil1907-lab/telegram_channel_duplicator**
 (a fork of [deFiss/telegram_channel_duplicator](https://github.com/deFiss/telegram_channel_duplicator)),
@@ -37,7 +37,8 @@ Entry points: `python main.py`, `python -m telegram_channel_duplicator`, or the 
 | 4 | `python -m build --outdir artifacts` → sdist + wheel |
 | 5 | Install the wheel into a clean temp target and verify imports, `--version` and `--check` using an **ephemeral** config fixture (not shipped) |
 
-Artifacts: `artifacts/telegram_channel_duplicator-0.8.1-py3-none-any.whl` and `.tar.gz`.
+Artifacts: `artifacts/telegram_channel_duplicator-<version>-py3-none-any.whl` and `.tar.gz`
+(regenerated at the current `pyproject.toml` version by `./build.sh`).
 `.venv`, `build/`, `*.egg-info`, `data/`, `state/`, `sessions/` and `logs/` are regenerable
 and git-ignored.
 
