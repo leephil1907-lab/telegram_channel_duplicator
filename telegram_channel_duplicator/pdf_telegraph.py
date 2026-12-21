@@ -1255,14 +1255,17 @@ def publish_nodes(
     if author_url:
         payload["author_url"] = author_url[:256]
     response = http.post(API_URL, data=payload, timeout=TIMEOUT)
-    response.raise_for_status()
+    # Telegraph returns useful API errors (e.g. invalid token or oversized
+    # content) in JSON even on HTTP 400. Preserve these instead of reporting
+    # every rejected request as a network failure.
     try:
         result = response.json()
     except ValueError as exc:
-        raise ConversionError("Telegraph returned invalid JSON") from exc
-    if not result.get("ok"):
-        error = result.get("error", "unknown Telegraph API error")
+        raise ConversionError(f"Telegraph returned an invalid response (HTTP {response.status_code}).") from exc
+    if not isinstance(result, dict) or not result.get("ok"):
+        error = result.get("error", "unknown Telegraph API error") if isinstance(result, dict) else "invalid response"
         raise ConversionError(f"Telegraph publishing failed: {error}")
+    response.raise_for_status()
     return result["result"]["url"]
 
 
