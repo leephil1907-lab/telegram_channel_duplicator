@@ -10,7 +10,6 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
-import hmac
 import json
 import os
 import re
@@ -301,14 +300,6 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/health":
             return self._json({"ok": True})
-        if path == "/api/admin/backup/status":
-            secret = os.environ.get("BACKUP_ADMIN_TOKEN", "")
-            if not secret:
-                return self._json({"error": "backup administration is not configured"}, 503)
-            if not hmac.compare_digest(self.headers.get("X-Backup-Admin-Token", ""), secret):
-                return self._json({"error": "unauthorized"}, 401)
-            return self._json({"ok": True, "backup": self.server.manager.backup_service.status()})
-
         # /api/me must stay reachable for guests so the UI can show the login gate.
         if path == "/api/me":
             if not self._shared_token_ok():
@@ -386,7 +377,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         "/api/recovery/verify", "/api/recovery/export", "/api/recovery/import",
                         "/api/recovery/codes", "/api/recovery/phone/request", "/api/recovery/phone/confirm",
                         "/api/recovery/reminder", "/api/recovery/revoke",
-                        "/api/members/scan", "/api/members/invite", "/api/admin/backup/run"}:
+                        "/api/members/scan", "/api/members/invite"}:
             return self._json({"error": "not found"}, 404)
         if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
             return self._json({"error": "Content-Type must be application/json"}, 415)
@@ -407,18 +398,6 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             return self._json({"error": "request body must be a JSON object"}, 400)
         manager = self.server.manager
-        if path == "/api/admin/backup/run":
-            secret = os.environ.get("BACKUP_ADMIN_TOKEN", "")
-            if not secret:
-                return self._json({"error": "backup administration is not configured"}, 503)
-            if not hmac.compare_digest(self.headers.get("X-Backup-Admin-Token", ""), secret):
-                return self._json({"error": "unauthorized"}, 401)
-            try:
-                result = manager.backup_service.run_backup()
-                return self._json({"ok": True, "backup": result})
-            except Exception:
-                return self._json({"ok": False, "error": "Backup failed. Review the protected backup status and server logs."}, 502)
-
         # Auth endpoints must work even when login is required.
         if path in ("/api/auth/register", "/api/auth/login"):
             if not self._shared_token_ok():
