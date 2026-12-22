@@ -243,6 +243,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
       <section class="page" data-page="/telegraph" aria-labelledby="telegraphTitle" hidden>
         <div class="page-heading"><div><div class="eyebrow">PDF to Telegraph</div><h1 id="telegraphTitle" tabindex="-1">Telegraph publisher</h1><p>Convert a PDF to a Telegraph page, edit it, then publish. The original wording is never rewritten.</p></div></div>
+        <article class="card"><div class="card-head"><div><h2>Telegraph connection</h2><p>Verify your account with Telegraph before publishing. This does not create a page.</p></div></div>
+          <div class="card-body"><div class="editor-actions"><button class="btn" id="tgCheck" type="button">Check connection</button><span class="message" id="tgCheckMsg" role="status"></span></div><p class="field-hint">Uses the server token when signed in, or your own token entered in the editor below.</p></div></article>
         <article class="card"><div class="card-head"><div><h2>1 · Upload PDF</h2><p>Headings, bold and italic, underline, lists and numbering, line breaks, links and images are extracted exactly as written.</p></div><span class="pill"><svg class="icon sm"><use href="#i-lock"/></svg> Verbatim</span></div>
           <div class="card-body">
             <div class="settings-row"><div><strong>Source document</strong><p id="tgFileName">No file chosen · PDF up to 20 MB</p></div>
@@ -752,6 +754,14 @@ async function tgBase64(file){
   for(let i=0;i<bytes.length;i+=0x8000)result+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   return btoa(result);
 }
+$('tgCheck').addEventListener('click',async()=>{
+  busy($('tgCheck'),true,'Checking…');tgMsg('tgCheckMsg','');
+  try{
+    const data=await api('/api/telegraph/check',{method:'POST',body:JSON.stringify({token:$('tgToken').value.trim()})});
+    tgMsg('tgCheckMsg','Connected to Telegraph'+(data.account.short_name?' · '+data.account.short_name:''),'ok');
+  }catch(error){tgMsg('tgCheckMsg',error.message,'error')}
+  finally{busy($('tgCheck'),false)}
+});
 async function tgLoadStatus(){
   if(tgStatusLoaded)return;tgStatusLoaded=true;
   try{
