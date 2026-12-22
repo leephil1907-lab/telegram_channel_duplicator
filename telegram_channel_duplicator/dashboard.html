@@ -743,7 +743,7 @@ function updateIdentity(me){
 const TG_MAX_PDF=20*1024*1024;
 let tgStatusLoaded=false;
 function tgMsg(id,text,kind){const el=$(id);el.className='message '+(kind||'');el.textContent=text||''}
-async async function tgBase64(file){
+async function tgBase64(file){
   if(!file)throw new Error('Choose a PDF file first.');
   if(file.size>TG_MAX_PDF)throw new Error('Choose a PDF under 20 MB.');
   const bytes=new Uint8Array(await file.arrayBuffer());
