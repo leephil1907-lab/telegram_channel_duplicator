@@ -1241,6 +1241,7 @@ def publish_nodes(
     author_name: str | None = None,
     author_url: str | None = None,
     session: requests.Session | None = None,
+    edit_path: str | None = None,
 ) -> str:
     """Validate, upload embedded images, create the page and return its URL."""
     if not token:
@@ -1267,7 +1268,7 @@ def publish_nodes(
         payload["author_name"] = author_name[:128]
     if author_url:
         payload["author_url"] = author_url[:256]
-    response = http.post(API_URL, data=payload, timeout=TIMEOUT)
+    response = http.post(("https://api.telegra.ph/editPage/" + edit_path) if edit_path else API_URL, data=payload, timeout=TIMEOUT)
     # Telegraph returns useful API errors (e.g. invalid token or oversized
     # content) in JSON even on HTTP 400. Preserve these instead of reporting
     # every rejected request as a network failure.
