@@ -195,7 +195,7 @@ def _safe_extract(archive: Path, destination: Path):
 def verify_encrypted_archive(encrypted: Path, key: bytes, workdir: Path):
     archive = workdir / "restore-check.tar.gz"
     extracted = workdir / "restore-check"
-    extracted.mkdir(mode=0o700)
+    extracted.mkdir(mode=0o700, parents=True)
     _decrypt_file(encrypted, archive, key)
     _safe_extract(archive, extracted)
     db_count = 0
@@ -247,7 +247,7 @@ class DisasterRecovery:
             os.replace(tmp, self._status_path)
 
     def run_backup(self):
-        if not self._lock.acquire(blocking=False):
+        if not self._run_lock.acquire(blocking=False):
             raise BackupError("A backup is already running")
         started = _utc()
         try:
@@ -271,7 +271,7 @@ class DisasterRecovery:
                     tar.add(snapshot, arcname="relay-data", recursive=True)
                 encrypted = work / "snapshot.rlyenc"
                 _encrypt_file(archive, encrypted, key)
-                digest = hashlib.sha256(encrypted.read_bytes()).hexdigest()
+                digest = _file_sha256(encrypted)
                 object_key = "relay-backups/" + datetime.now(timezone.utc).strftime("%Y/%m/%d/") + uuid.uuid4().hex + ".rlyenc"
                 client.upload_file(str(encrypted), bucket, object_key, ExtraArgs={
                     "ContentType": "application/octet-stream",
@@ -280,7 +280,7 @@ class DisasterRecovery:
                 # Read the remote object back and perform a real isolated restore drill.
                 downloaded = work / "remote-copy.rlyenc"
                 client.download_file(bucket, object_key, str(downloaded))
-                remote_digest = hashlib.sha256(downloaded.read_bytes()).hexdigest()
+                remote_digest = _file_sha256(downloaded)
                 if not hmac.compare_digest(digest, remote_digest):
                     raise BackupError("Remote backup checksum does not match")
                 verification = verify_encrypted_archive(downloaded, key, work / "verification")
@@ -302,7 +302,7 @@ class DisasterRecovery:
             self._save_status(result)
             raise BackupError(str(exc)[:500]) from None
         finally:
-            self._lock.release()
+            self._run_lock.release()
 
     def _apply_retention(self, client, bucket):
         cutoff = time.time() - self.retention_days * 86400
