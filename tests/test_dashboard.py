@@ -9,6 +9,7 @@ import urllib.error
 import urllib.request
 
 import pytest
+import requests
 
 from telegram_channel_duplicator.dashboard import DashboardServer, merge_config_text, redact_config
 from telegram_channel_duplicator.workspaces import WorkspaceManager
@@ -82,6 +83,12 @@ def request(server, path, method="GET", body=None, headers=None):
 
 def gh(key=GUEST_A):
     return {"X-Guest-Key": key}
+
+
+
+def test_dashboard_server_initializes_telegraph_http_session(dash):
+    server, _ = dash
+    assert isinstance(server.telegraph_session, requests.Session)
 
 
 def test_health_html_and_guest_creation(dash):
