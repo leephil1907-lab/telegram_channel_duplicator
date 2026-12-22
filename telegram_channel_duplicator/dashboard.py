@@ -549,6 +549,41 @@ class DashboardHandler(BaseHTTPRequestHandler):
             except (requests.RequestException, ValueError):
                 return self._json({"ok": False, "error": "Could not reach Telegraph. Try again."}, 502)
 
+        if path == "/api/telegraph/pages":
+            supplied = str(body.get("token") or "").strip()
+            if identity.is_guest and not supplied:
+                return self._json({"ok": False, "error": "Sign in or enter your own token."}, 403)
+            token = supplied or os.getenv("TELEGRAPH_ACCESS_TOKEN", "").strip()
+            if not token:
+                return self._json({"ok": False, "error": "A Telegraph token is required."}, 400)
+            try:
+                offset = max(0, int(body.get("offset", 0)))
+                response = self.server.telegraph_session.post(
+                    "https://api.telegra.ph/getPageList",
+                    data={"access_token": token, "offset": offset, "limit": 50}, timeout=20)
+                result = response.json()
+                if not isinstance(result, dict) or not result.get("ok"):
+                    return self._json({"ok": False, "error": "Telegraph rejected the page list request."}, 400)
+                return self._json({"ok": True, "pages": result["result"].get("pages", []),
+                                   "total": result["result"].get("total_count", 0)})
+            except (requests.RequestException, ValueError, TypeError, KeyError):
+                return self._json({"ok": False, "error": "Could not load your Telegraph pages."}, 502)
+
+        if path == "/api/telegraph/views":
+            import re
+            page = str(body.get("path") or "")
+            if not re.fullmatch(r"[A-Za-z0-9_-]+", page):
+                return self._json({"ok": False, "error": "Invalid page path."}, 400)
+            try:
+                response = self.server.telegraph_session.get(
+                    "https://api.telegra.ph/getViews/" + page, timeout=20)
+                result = response.json()
+                if not isinstance(result, dict) or not result.get("ok"):
+                    return self._json({"ok": False, "error": "Could not retrieve page views."}, 400)
+                return self._json({"ok": True, "views": result["result"].get("views", 0)})
+            except (requests.RequestException, ValueError, KeyError):
+                return self._json({"ok": False, "error": "Could not reach Telegraph."}, 502)
+
         if path == "/api/telegraph/extract":
             # Stateless conversion: raw PDF in, editable HTML out. No network.
             encoded = body.get("pdf")
@@ -610,6 +645,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
             title = str(body.get("title") or "").strip()[:256] or "Untitled"
             author_name = str(body.get("author_name") or "").strip()
             author_url = str(body.get("author_url") or "").strip()
+            import re
+            edit_path = str(body.get("edit_path") or "").strip()
+            if edit_path and not re.fullmatch(r"[A-Za-z0-9_-]+", edit_path):
+                return self._json({"ok": False, "error": "Invalid page path."}, 400)
             try:
                 nodes = html_to_nodes(html_in)
                 url = publish_nodes(
@@ -619,6 +658,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                     author_name=author_name or None,
                     author_url=author_url or None,
                     session=self.server.telegraph_session,
+                    edit_path=edit_path or None,
                 )
             except PdfConversionError as exc:
                 return self._json({"ok": False, "error": str(exc)}, 400)
