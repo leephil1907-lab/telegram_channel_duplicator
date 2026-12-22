@@ -333,7 +333,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                 <button class="btn sm" type="button" data-tg-cmd="removeFormat" title="Clear formatting">Clear</button>
               </div>
               <div class="tg-tool-group"><span class="tg-tool-label">MEDIA &amp; EDIT</span>
-                <button class="btn sm" id="tgAddImage" type="button">＋ Image</button>
+                <button class="btn sm" id="tgAddImage" type="button">＋ Image</button><input id="tgImageFile" type="file" accept="image/jpeg,image/png,image/gif,.jpg,.jpeg,.png,.gif" hidden><button class="btn sm" id="tgUploadImage" type="button">Upload image</button>
                 <button class="btn sm" id="tgAddVideo" type="button">＋ Video</button>
                 <button class="btn sm" type="button" data-tg-cmd="undo" title="Undo">↶ Undo</button>
                 <button class="btn sm" type="button" data-tg-cmd="redo" title="Redo">↷ Redo</button>
@@ -998,6 +998,22 @@ document.querySelectorAll('[data-tg-insert]').forEach(button=>{
 });
 
 $('tgAddImage').addEventListener('click',()=>tgAddMedia('img'));
+$('tgUploadImage').addEventListener('click',()=>$('tgImageFile').click());
+$('tgImageFile').addEventListener('change',async()=>{
+  const file=$('tgImageFile').files[0];if(!file)return;
+  if(file.size>5*1024*1024){tgMsg('tgPublishMsg','Choose an image smaller than 5 MB.','error');$('tgImageFile').value='';return}
+  const allowed=['image/jpeg','image/png','image/gif'];
+  if(!allowed.includes(file.type)){tgMsg('tgPublishMsg','Use a JPG, PNG or GIF image.','error');$('tgImageFile').value='';return}
+  const button=$('tgUploadImage');busy(button,true,'Uploading…');tgMsg('tgPublishMsg','');
+  try{
+    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Could not read the image.'));reader.readAsDataURL(file)});
+    const data=await api('/api/telegraph/upload',{method:'POST',body:JSON.stringify({image:String(dataUrl).split(',')[1],filename:file.name})});
+    const figure=document.createElement('figure'),img=document.createElement('img');img.src=data.url;img.alt=file.name.replace(/\\.[^.]+$/,'');figure.appendChild(img);tgInsertNode(figure);tgUpdateStats();
+    $('tgImageCount').textContent=$('tgEditor').querySelectorAll('img,video,iframe').length+' media items';
+    tgMsg('tgPublishMsg','Image uploaded to Telegraph and inserted into the article.','ok');
+  }catch(error){tgMsg('tgPublishMsg',error.message,'error')}
+  finally{busy(button,false);$('tgImageFile').value=''}
+});
 $('tgAddVideo').addEventListener('click',()=>tgAddMedia('video'));
 $('tgFile').addEventListener('change',()=>{
   const file=$('tgFile').files[0];
