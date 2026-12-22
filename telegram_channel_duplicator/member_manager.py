@@ -9,8 +9,10 @@ from __future__ import annotations
 
 from telethon import errors, functions
 
+from .account_recovery import RecoveryError
 
-class MemberToolError(RuntimeError):
+
+class MemberToolError(RecoveryError):
     pass
 
 
