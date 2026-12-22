@@ -610,3 +610,34 @@ def test_telegraph_extract_furniture_option_and_attachments(dash):
     assert isinstance(attachments, list) and len(attachments) == 1
     assert attachments[0]["name"] == "clip.mp4"
     assert attachments[0]["data"], "small files arrive as base64 downloads"
+
+
+def test_telegraph_image_upload_inserts_telegraph_hosted_url(dash):
+    server, _manager = dash
+    fake = _FakeTelegraphSession()
+    server.telegraph_session = fake
+    import base64
+    payload = {
+        "image": base64.b64encode(b"fake-image-bytes").decode("ascii"),
+        "filename": "cover.png",
+    }
+    code, result, _ = request(
+        server, "/api/telegraph/upload", method="POST", body=payload, headers=gh(),
+    )
+    assert code == 200, result
+    assert result["url"] == "https://telegra.ph/file/fake.png"
+    upload = [call for call in fake.calls if call[0].endswith("/upload")]
+    assert len(upload) == 1
+    assert upload[0][1]["files"]["file"][0] == "cover.png"
+
+
+def test_telegraph_image_upload_rejects_unsupported_file_type(dash):
+    server, _manager = dash
+    import base64
+    code, result, _ = request(
+        server, "/api/telegraph/upload", method="POST",
+        body={"image": base64.b64encode(b"data").decode("ascii"), "filename": "payload.svg"},
+        headers=gh(),
+    )
+    assert code == 415
+    assert "JPG, PNG or GIF" in result["error"]
