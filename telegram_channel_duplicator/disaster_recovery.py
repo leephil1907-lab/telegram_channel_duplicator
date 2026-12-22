@@ -236,7 +236,7 @@ class DisasterRecovery:
 
     def _save_status(self, value):
         safe = dict(value)
-        with self._lock:
+        with self._status_lock:
             self._status = safe
             self.data_dir.mkdir(parents=True, exist_ok=True)
             tmp = self._status_path.with_suffix(".tmp")
