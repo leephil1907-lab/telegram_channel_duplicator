@@ -245,6 +245,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
         <div class="page-heading"><div><div class="eyebrow">PDF to Telegraph</div><h1 id="telegraphTitle" tabindex="-1">Telegraph publisher</h1><p>Convert a PDF to a Telegraph page, edit it, then publish. The original wording is never rewritten.</p></div></div>
         <article class="card"><div class="card-head"><div><h2>Telegraph connection</h2><p>Verify your account with Telegraph before publishing. This does not create a page.</p></div></div>
           <div class="card-body"><div class="editor-actions"><button class="btn" id="tgCheck" type="button">Check connection</button><span class="message" id="tgCheckMsg" role="status"></span></div><p class="field-hint">Uses the server token when signed in, or your own token entered in the editor below.</p></div></article>
+        <article class="card"><div class="card-head"><div><h2>Load Telegraph article</h2><p>Import a public article with its formatting and media into the editor.</p></div></div>
+          <div class="card-body"><div class="field"><label class="form-label" for="tgSourceUrl">Telegraph article URL</label><input class="input" id="tgSourceUrl" type="url" placeholder="https://telegra.ph/Article-01-01"></div>
+          <div class="editor-actions"><button class="btn primary" id="tgLoad" type="button">Load article</button><span class="message" id="tgLoadMsg" role="status"></span></div></div></article>
         <article class="card"><div class="card-head"><div><h2>1 · Upload PDF</h2><p>Headings, bold and italic, underline, lists and numbering, line breaks, links and images are extracted exactly as written.</p></div><span class="pill"><svg class="icon sm"><use href="#i-lock"/></svg> Verbatim</span></div>
           <div class="card-body">
             <div class="settings-row"><div><strong>Source document</strong><p id="tgFileName">No file chosen · PDF up to 20 MB</p></div>
@@ -268,6 +271,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
               <button class="btn sm" type="button" data-tg-cmd="insertOrderedList" title="Numbered list">1. List</button>
               <button class="btn sm" type="button" data-tg-cmd="removeFormat" title="Clear formatting">Clear</button>
             </div>
+            <div class="editor-actions"><button class="btn sm" id="tgAddImage" type="button">Add image URL</button><button class="btn sm" id="tgAddVideo" type="button">Add video URL</button></div>
             <div id="tgEditor" class="tg-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Telegraph page content" spellcheck="true"></div>
             <div class="tg-publish-grid">
               <div class="field"><label class="form-label" for="tgToken">Telegraph access token</label><input class="input" id="tgToken" type="password" autocomplete="off" placeholder="Paste a token, or leave empty to use the server token"><p class="field-hint">Get one from <span class="code">api.telegra.ph/createAccount</span>. It stays in this tab and is never stored.</p></div>
@@ -769,6 +773,37 @@ async function tgLoadStatus(){
     $('tgToken').placeholder=status.token_configured?'Using the server’s TELEGRAPH_ACCESS_TOKEN (or paste your own)':'Paste your Telegraph access token';
   }catch(error){/* status is cosmetic only */}
 }
+$('tgLoad').addEventListener('click',async()=>{
+  const url=$('tgSourceUrl').value.trim();
+  if(!url){tgMsg('tgLoadMsg','Enter a Telegraph article URL.','warn');return}
+  if(!$('tgEditorCard').hidden && !await askConfirm('Replace editor content?','Loading this article replaces the current editor contents.','Load article'))return;
+  busy($('tgLoad'),true,'Loading…');tgMsg('tgLoadMsg','');
+  try{
+    const data=await api('/api/telegraph/load',{method:'POST',body:JSON.stringify({url})});
+    $('tgTitle').value=data.title||'';$('tgAuthor').value=data.author_name||'';$('tgAuthorUrl').value=data.author_url||'';
+    $('tgEditor').innerHTML=data.html||'<p></p>';
+    const n=$('tgEditor').querySelectorAll('img,video,iframe').length;
+    $('tgImageCount').textContent=n+' media items';
+    tgRenderAttachments([]);$('tgResult').hidden=true;tgMsg('tgPublishMsg','');$('tgEditorCard').hidden=false;
+    tgMsg('tgLoadMsg','Article loaded. Edit below before publishing.','ok');
+    $('tgEditorCard').scrollIntoView({block:'start'});
+  }catch(error){tgMsg('tgLoadMsg',error.message,'error')}
+  finally{busy($('tgLoad'),false)}
+});
+function tgAddMedia(tag){
+  const raw=window.prompt('Enter the HTTPS '+(tag==='img'?'image':'video')+' URL:');
+  if(!raw)return;
+  try{
+    const url=new URL(raw);
+    if(url.protocol!=='https:')throw new Error('Use an HTTPS URL.');
+    const figure=document.createElement('figure'),media=document.createElement(tag);
+    media.src=url.href;if(tag==='video')media.controls=true;
+    media.style.maxWidth='100%';figure.appendChild(media);$('tgEditor').appendChild(figure);
+    $('tgImageCount').textContent=$('tgEditor').querySelectorAll('img,video,iframe').length+' media items';
+  }catch(error){tgMsg('tgPublishMsg',error.message,'error')}
+}
+$('tgAddImage').addEventListener('click',()=>tgAddMedia('img'));
+$('tgAddVideo').addEventListener('click',()=>tgAddMedia('video'));
 $('tgFile').addEventListener('change',()=>{
   const file=$('tgFile').files[0];
   if(file&&file.size>TG_MAX_PDF){$('tgFile').value='';$('tgFileName').textContent='No file chosen · PDF up to 20 MB';tgMsg('tgExtractMsg','The PDF must be 20 MB or smaller.','error');return}
