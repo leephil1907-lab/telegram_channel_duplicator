@@ -39,12 +39,13 @@ from .pdf_telegraph import (
     suggest_title,
 )
 from .workspaces import WorkspaceManager
+from .member_manager import MemberToolError, scan_members, invite_one
 
 # The UI is kept as a packaged, self-contained HTML document.  Each app path is
 # served by the same shell and has a distinct, reloadable URL.
 PAGE = (Path(__file__).resolve().parent / "dashboard.html").read_text(encoding="utf8")
 _SCRIPT_HASH = base64.b64encode(hashlib.sha256(PAGE.split("<script>", 1)[1].split("</script>", 1)[0].encode("utf8")).digest()).decode("ascii")
-APP_PATHS = {"/", "/index.html", "/overview", "/channels", "/configuration", "/activity", "/telegraph", "/recovery", "/settings"}
+APP_PATHS = {"/", "/index.html", "/overview", "/channels", "/configuration", "/activity", "/telegraph", "/members", "/recovery", "/settings"}
 
 
 _SECRET_LINE = re.compile(r"^\s*(account_phone|api_id|api_hash)\s*:", re.I)
@@ -318,13 +319,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
             )
 
         if path not in {"/api/status", "/api/events", "/api/config", "/api/recovery/status",
-                        "/api/telegraph/status"}:
+                        "/api/telegraph/status", "/api/members/status"}:
             return self._json({"error": "not found"}, 404)
         error, status = self._guard()
         if error:
             return self._json(error, status)
         identity = self._identity()
-        if path == "/api/recovery/status" and identity.is_guest:
+        if path in ("/api/recovery/status", "/api/members/status") and identity.is_guest:
             return self._json({"error": "Sign in to use account recovery"}, 403)
         if path == "/api/telegraph/status":
             # Never expose the token itself, only whether the server has one.
@@ -333,6 +334,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
         if path == "/api/recovery/status":
             return self._json(ws.recovery.status())
+        if path == "/api/members/status":
+            status = ws.recovery.status()
+            return self._json({"telegram": status, "connected": status.get("state") == "connected"})
         if path == "/api/status":
             data = ws.runner.status()
             data["stats"] = ws.store.stats()
@@ -373,7 +377,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         "/api/recovery/connect", "/api/recovery/disconnect", "/api/recovery/challenge", "/api/recovery/resend",
                         "/api/recovery/verify", "/api/recovery/export", "/api/recovery/import",
                         "/api/recovery/codes", "/api/recovery/phone/request", "/api/recovery/phone/confirm",
-                        "/api/recovery/reminder", "/api/recovery/revoke"}:
+                        "/api/recovery/reminder", "/api/recovery/revoke",
+                        "/api/members/scan", "/api/members/invite"}:
             return self._json({"error": "not found"}, 404)
         if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
             return self._json({"error": "Content-Type must be application/json"}, 415)
@@ -426,12 +431,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if error:
             return self._json(error, status)
         identity = self._identity()
-        if path.startswith("/api/recovery/") and identity.is_guest:
+        if path.startswith(("/api/recovery/", "/api/members/")) and identity.is_guest:
             return self._json({"error": "Sign in to use account recovery"}, 403)
         ws = self._workspace(identity)
 
         if path.startswith("/api/recovery/"):
             return self._recovery_post(path, body, identity, ws)
+        if path.startswith("/api/members/"):
+            return self._members_post(path, body, identity, ws)
 
         # No pre-approved actions: state-changing calls require an explicit flag.
         if path in ("/api/start", "/api/stop", "/api/reset", "/api/config",
@@ -672,6 +679,46 @@ class DashboardHandler(BaseHTTPRequestHandler):
             ws.store.event("telegraph", f"Published '{title}' to {url}", "SUCCESS")
             return self._json({"ok": True, "url": url})
 
+        return self._json({"error": "not found"}, 404)
+
+    def _members_post(self, path, body, identity, ws):
+        # Member operations are individual and explicitly confirmed. Re-enter
+        # the Relay password before using the connected Telegram user session.
+        if body.get("confirm") is not True:
+            return self._json({"error": "explicit confirmation required"}, 400)
+        password = body.get("relay_password")
+        if not isinstance(password, str):
+            return self._json({"error": "Re-enter your Relay password to continue"}, 403)
+        try:
+            self.server.manager.auth.verify_password(identity.username, password)
+        except AuthError as exc:
+            return self._json({"error": str(exc)}, 403)
+        if ws.recovery.status().get("state") != "connected":
+            return self._json({"ok": False, "error": "Connect your Telegram user account in Recovery center first."}, 409)
+        try:
+            if path == "/api/members/scan":
+                source = body.get("source")
+                limit = body.get("limit", 500)
+                members = ws.recovery._call(
+                    lambda client: scan_members(client, source, limit), timeout=120
+                )
+                ws.store.event("members", "Scanned %s member(s) from a source group" % len(members), "SUCCESS")
+                return self._json({"ok": True, "members": members, "count": len(members)})
+            if path == "/api/members/invite":
+                result = ws.recovery._call(
+                    lambda client: invite_one(client, body.get("destination"), body.get("source"), body.get("user_id")),
+                    timeout=90,
+                )
+                level = "SUCCESS" if result.get("status") in ("added", "already_member") else "WARNING"
+                ws.store.event("members", result.get("message", "Member invitation processed"), level)
+                return self._json({"ok": True, **result})
+        except MemberToolError as exc:
+            return self._json({"ok": False, "error": str(exc)}, 400)
+        except RecoveryError as exc:
+            return self._json({"ok": False, "error": str(exc)}, 409)
+        except Exception as exc:
+            logger.warning("Member management operation failed ({})", type(exc).__name__)
+            return self._json({"ok": False, "error": "Member management operation failed on the server."}, 500)
         return self._json({"error": "not found"}, 404)
 
     def _recovery_post(self, path, body, identity, ws):
