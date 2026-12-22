@@ -6,7 +6,7 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
-from telethon import errors, functions
+from telethon import errors, functions, types
 
 from telegram_channel_duplicator.member_manager import MemberToolError, invite_one, scan_members
 
@@ -51,14 +51,14 @@ def test_scan_filters_bots_deleted_and_duplicate_ids_and_caps_fields():
         user(1, mutual=True, username="member_one"),
         user(2, bot=True), user(3, deleted=True), user(1), user(4),
     ])
-    result = asyncio.run(scan_members(client, "source", 4))
+    result = asyncio.run(scan_members(client, "source", 5))
     assert [item["id"] for item in result] == [1, 4]
     assert result[0]["mutual_contact"] is True
     assert result[0]["username"] == "member_one"
     assert result[0]["source"] == "Source"
     assert result[0]["source_ref"] == "source"
     assert "phone" not in result[0]
-    assert ("iter_participants", "Source", 4) in client.calls
+    assert ("iter_participants", "Source", 5) in client.calls
 
 
 @pytest.mark.parametrize("source,limit", [
@@ -71,7 +71,7 @@ def test_scan_rejects_invalid_source_or_limit(source, limit):
 
 def test_scan_maps_private_group_error_to_actionable_message():
     request = functions.channels.GetParticipantsRequest(
-        channel=SimpleNamespace(), filter=functions.types.ChannelParticipantsRecent(),
+        channel=SimpleNamespace(), filter=types.ChannelParticipantsRecent(),
         offset=0, limit=10, hash=0,
     )
     client = FakeClient(failure=errors.ChannelPrivateError(request))
