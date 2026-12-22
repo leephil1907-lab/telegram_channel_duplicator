@@ -64,8 +64,6 @@ an explicit boolean `dry_run` choice when starting.
 
 ## Disaster recovery
 
-Encrypted off-site backups, daily scheduling, Cloudflare R2 configuration, protected backup operations and isolated restore-verification procedures are documented in [DISASTER_RECOVERY.md](DISASTER_RECOVERY.md). Configure the R2 and backup secrets in the Render service environment before backups can complete.
-
 ## Dashboard
 
 Relay is a routed web application rather than a single scrolling page. Its distinct,
