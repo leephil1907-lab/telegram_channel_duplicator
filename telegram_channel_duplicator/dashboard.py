@@ -368,7 +368,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path not in {"/api/auth/register", "/api/auth/login", "/api/auth/logout", "/api/start",
                         "/api/stop", "/api/reset", "/api/config/validate", "/api/config", "/api/telegram/challenge",
-                        "/api/telegraph/extract", "/api/telegraph/publish",
+                        "/api/telegraph/extract", "/api/telegraph/publish", "/api/telegraph/check",
                         "/api/recovery/connect", "/api/recovery/disconnect", "/api/recovery/challenge", "/api/recovery/resend",
                         "/api/recovery/verify", "/api/recovery/export", "/api/recovery/import",
                         "/api/recovery/codes", "/api/recovery/phone/request", "/api/recovery/phone/confirm",
@@ -502,6 +502,31 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         pass
             ws.store.event("config", f"Configuration updated: {len(config['groups'])} group(s)", "SUCCESS")
             return self._json({"ok": True, "message": f"{len(config['groups'])} group(s) validated"})
+
+        if path == "/api/telegraph/check":
+            supplied = str(body.get("token") or "").strip()
+            if identity.is_guest and not supplied:
+                return self._json({"ok": False, "error": "Sign in to check the server token, or enter your own token."}, 403)
+            token = supplied or os.getenv("TELEGRAPH_ACCESS_TOKEN", "").strip()
+            if not token:
+                return self._json({"ok": False, "error": "No Telegraph token configured."}, 400)
+            try:
+                response = self.server.telegraph_session.post(
+                    "https://api.telegra.ph/getAccountInfo",
+                    data={"access_token": token, "fields": '["short_name","author_name","page_count"]'},
+                    timeout=15,
+                )
+                result = response.json()
+                if not isinstance(result, dict) or not result.get("ok"):
+                    return self._json({"ok": False, "error": "Telegraph rejected the token or account check."}, 400)
+                account = result.get("result") or {}
+                return self._json({"ok": True, "account": {
+                    "short_name": account.get("short_name", ""),
+                    "author_name": account.get("author_name", ""),
+                    "page_count": account.get("page_count", 0),
+                }})
+            except (requests.RequestException, ValueError):
+                return self._json({"ok": False, "error": "Could not reach Telegraph. Try again."}, 502)
 
         if path == "/api/telegraph/extract":
             # Stateless conversion: raw PDF in, editable HTML out. No network.
