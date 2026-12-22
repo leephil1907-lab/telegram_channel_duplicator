@@ -751,6 +751,8 @@ def nodes_to_html(nodes: list[dict[str, Any]]) -> str:
         children = node.get("children") or []
         if tag in ("img", "video", "iframe"):
             src = str((node.get("attrs") or {}).get("src") or "")
+            if src.startswith("/file/"):
+                src = TELEGRAPH_HOST + src
             image = node.get("_image")
             if isinstance(image, dict) and image.get("bytes"):
                 payload = image["bytes"]
@@ -759,7 +761,7 @@ def nodes_to_html(nodes: list[dict[str, Any]]) -> str:
                     base64.b64encode(payload).decode("ascii"),
                 )
             if src:
-                parts.append('<%s src="%s">%s' % (tag, _escape(src, quote=True), "" if tag == "img" else "</%s>" % tag))
+                parts.append('<%s src="%s"%s>%s' % (tag, _escape(src, quote=True), " controls" if tag == "video" else "", "" if tag == "img" else "</%s>" % tag))
             return
         if tag == "br":
             parts.append("<br>")
