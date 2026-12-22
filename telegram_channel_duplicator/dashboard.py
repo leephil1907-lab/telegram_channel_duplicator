@@ -369,6 +369,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if path not in {"/api/auth/register", "/api/auth/login", "/api/auth/logout", "/api/start",
                         "/api/stop", "/api/reset", "/api/config/validate", "/api/config", "/api/telegram/challenge",
                         "/api/telegraph/extract", "/api/telegraph/publish", "/api/telegraph/check",
+                        "/api/telegraph/load", "/api/telegraph/pages", "/api/telegraph/views",
                         "/api/recovery/connect", "/api/recovery/disconnect", "/api/recovery/challenge", "/api/recovery/resend",
                         "/api/recovery/verify", "/api/recovery/export", "/api/recovery/import",
                         "/api/recovery/codes", "/api/recovery/phone/request", "/api/recovery/phone/confirm",
