@@ -182,6 +182,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @media(max-width:680px){.content{padding:23px 16px 34px}.topbar{padding:0 16px}.page-heading{margin-bottom:22px}.page-heading h1{font-size:26px}.card-head{padding:18px 17px 0}.card-body{padding:17px}.stat-card{padding:16px}.stat-value{font-size:26px}.auth-box{padding:25px 21px;border-radius:16px}.tg-editor{min-height:260px;padding:15px}.toolbar{gap:9px}}
 @media(max-width:390px){.topbar{height:60px}.content{padding-left:13px;padding-right:13px}.stat-card{padding:14px}.stat-value{font-size:24px}.btn{padding:9px 11px}}
 
+.members-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 18px}.members-grid .field{min-width:0}.member-results{display:grid;gap:8px}.member-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.member-identity{display:flex;align-items:center;gap:10px;min-width:0}.member-identity>div{min-width:0}.member-identity strong,.member-identity small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.member-identity strong{font-size:12px}.member-identity small{font-size:10px;color:var(--muted);margin-top:3px}.pill.success{color:var(--success);background:var(--success-bg)}.pill.warning{color:var(--warning);background:var(--warning-bg)}@media(max-width:680px){.members-grid{grid-template-columns:1fr}.member-row{grid-template-columns:minmax(0,1fr) auto}.member-row .btn{grid-column:1/-1;width:100%}}
 </style>
 </head>
 <body data-theme="paper" class="light">
@@ -232,6 +233,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
       <a class="nav-link" href="/configuration" data-route="/configuration"><svg class="icon"><use href="#i-config"/></svg>Configuration</a>
       <a class="nav-link" href="/activity" data-route="/activity"><svg class="icon"><use href="#i-activity"/></svg>Activity</a>
       <a class="nav-link" href="/telegraph" data-route="/telegraph"><svg class="icon"><use href="#i-send"/></svg>Telegraph</a>
+      <a class="nav-link" href="/members" data-route="/members"><svg class="icon"><use href="#i-users"/></svg>Group members</a>
     </nav>
     <div class="workspace-label help-label">Support</div>
     <nav class="nav-list" aria-label="Support navigation"><a class="nav-link" href="/recovery" data-route="/recovery"><svg class="icon"><use href="#i-shield"/></svg>Recovery center</a><a class="nav-link" href="/settings" data-route="/settings"><svg class="icon"><use href="#i-settings"/></svg>Settings</a></nav>
@@ -263,6 +265,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
       <section class="page" data-page="/configuration" aria-labelledby="configTitle" hidden><div class="page-heading"><div><div class="eyebrow">Workspace setup</div><h1 id="configTitle" tabindex="-1">Configuration</h1><p>Manage the Telegram account and groups used by your bot.</p></div></div><div class="config-layout"><article class="card"><div class="card-head"><div><h2>Configuration editor</h2><p>Changes apply after the bot is restarted.</p></div><span class="pill"><svg class="icon sm"><use href="#i-lock"/></svg> Private</span></div><div class="card-body"><div class="editor-meta"><span>config.yaml <span id="dirtyLabel"></span></span><span>YAML</span></div><label for="yaml" class="sr-only">Workspace YAML configuration</label><textarea id="yaml" class="editor" spellcheck="false" placeholder="Paste your own YAML configuration here."></textarea><div class="editor-actions"><button class="btn primary" id="saveConfigButton" type="button">Save configuration</button><button class="btn" id="validateButton" type="button">Validate</button><span class="message" id="configMsg" role="status"></span></div><p class="control-hint">Secrets are redacted after saving; leaving a redacted value unchanged preserves the saved secret. Save requires confirmation.</p><p class="message warn" id="envNotice" hidden></p></div></article><div class="stack"><article class="card"><div class="card-head"><div><h2>What you'll need</h2><p>Provide these values in your YAML.</p></div></div><div class="card-body" style="padding-top:7px"><ol class="field-list"><li><span class="field-num">1</span><div><strong>Telegram API credentials</strong><p><span class="code">account_phone</span>, <span class="code">api_id</span> and <span class="code">api_hash</span>. Get your API credentials from <a class="text-link" href="https://my.telegram.org/apps" target="_blank" rel="noopener noreferrer">my.telegram.org <svg class="icon"><use href="#i-link"/></svg></a>.</p></div></li><li><span class="field-num">2</span><div><strong>Mirroring groups</strong><p>Add <span class="code">groups</span> with a name, <span class="code">sources</span> and <span class="code">destinations</span>. Use exact, unique Telegram chat titles.</p></div></li><li><span class="field-num">3</span><div><strong>Polling preferences</strong><p>Set <span class="code">delay</span> in seconds and an optional <span class="code">whitelist</span> for each group.</p></div></li></ol></div></article><article class="card"><div class="card-body"><div class="small-summary"><span class="notice-icon"><svg class="icon"><use href="#i-shield"/></svg></span><div><strong>Keep credentials private</strong><p>Only enter secrets on an instance you trust. Never commit them to a repository.</p></div></div></div></article></div></div></section>
 
       <section class="page" data-page="/activity" aria-labelledby="activityTitle" hidden><div class="page-heading"><div><div class="eyebrow">Workspace history</div><h1 id="activityTitle" tabindex="-1">Activity</h1><p>Review recent bot events, warnings and errors.</p></div><div class="heading-actions"><button class="btn" id="activityRefresh" type="button"><svg class="icon sm"><use href="#i-refresh"/></svg> Refresh</button></div></div><article class="card"><div class="card-head"><div><h2>Event log</h2><p>Up to the most recent 200 events, newest first.</p></div><span class="pill" id="eventCount">Loading…</span></div><div class="activity-tools"><div class="toolbar"><label class="search"><span class="sr-only">Search activity</span><svg class="icon sm"><use href="#i-search"/></svg><input id="eventSearch" type="search" placeholder="Search activity…"></label><label><span class="sr-only">Filter activity by level</span><select class="select" id="eventLevel"><option value="all">All levels</option><option value="ERROR">Errors</option><option value="WARNING">Warnings</option><option value="SUCCESS">Success</option><option value="INFO">Info</option><option value="DEBUG">Debug</option></select></label></div></div><div class="activity-full" id="allEvents"></div></article></section>
+
+      <section class="page" data-page="/members" aria-labelledby="membersTitle" hidden>
+        <div class="page-heading"><div><div class="eyebrow">Telegram audience tools</div><h1 id="membersTitle" tabindex="-1">Group member manager</h1><p>Review members from groups you can access and process individual invitations to your destination group.</p></div></div>
+        <div class="notice warning"><div class="notice-icon"><svg class="icon"><use href="#i-shield"/></svg></div><div class="notice-copy"><strong>Telegram privacy controls apply</strong><p>Direct additions are attempted one person at a time and only when Telegram identifies the person as a mutual contact. Other people receive a group invite link to join voluntarily. This tool does not send unsolicited messages or bulk invitations.</p></div></div>
+        <article class="card"><div class="card-head"><div><h2>Connect and choose groups</h2><p>Use the Telegram user session connected in Recovery center.</p></div><a class="text-link" href="/recovery" data-route="/recovery">Recovery center <svg class="icon"><use href="#i-arrow"/></svg></a></div>
+          <div class="card-body">
+            <div class="members-grid">
+              <div class="field"><label class="form-label" for="memberSource">Source group</label><input class="input" id="memberSource" type="text" placeholder="@sourcegroup or public group link"><p class="field-hint">The connected account must be a member and allowed to view its participants.</p></div>
+              <div class="field"><label class="form-label" for="memberDestination">Destination group</label><input class="input" id="memberDestination" type="text" placeholder="@destinationgroup or group link"><p class="field-hint">The connected account needs permission to invite members.</p></div>
+              <div class="field"><label class="form-label" for="memberLimit">Maximum members to scan</label><select class="select" id="memberLimit"><option value="100">100 members</option><option value="250">250 members</option><option value="500" selected>500 members</option><option value="1000">1,000 members</option></select></div>
+              <div class="field"><label class="form-label" for="memberRelayPassword">Relay password</label><input class="input" id="memberRelayPassword" type="password" autocomplete="current-password" placeholder="Re-enter your Relay password"></div>
+            </div>
+            <div class="editor-actions"><button class="btn primary" id="memberScan" type="button"><svg class="icon sm"><use href="#i-search"/></svg> Scan source group</button><span class="message" id="memberScanMessage" role="status"></span></div>
+          </div>
+        </article>
+        <article class="card" style="margin-top:18px"><div class="card-head"><div><h2>Discovered members</h2><p>Filter the list, review mutual-contact status, then process each person individually.</p></div><span class="pill" id="memberCount">No scan yet</span></div>
+          <div class="card-body"><div class="toolbar"><label class="search"><span class="sr-only">Search members</span><svg class="icon sm"><use href="#i-search"/></svg><input id="memberSearch" type="search" placeholder="Search name or username…"></label><span class="toolbar-count" id="memberFilterCount"></span></div>
+            <div id="memberResults" class="member-results"><div class="empty"><span class="empty-icon"><svg class="icon"><use href="#i-users"/></svg></span><strong>No members loaded</strong><p>Enter a source group and scan to view available participants.</p></div></div>
+            <div class="message" id="memberActionMessage" role="status" style="margin-top:12px"></div>
+          </div>
+        </article>
+      </section>
 
       <section class="page" data-page="/telegraph" aria-labelledby="telegraphTitle" hidden>
         <div class="page-heading"><div><div class="eyebrow">PDF to Telegraph</div><h1 id="telegraphTitle" tabindex="-1">Telegraph publisher</h1><p>Convert a PDF to a Telegraph page, edit it, then publish. The original wording is never rewritten.</p></div></div>
@@ -381,7 +405,7 @@ const $ = id => document.getElementById(id);
 const LS = {get:k=>{try{return localStorage.getItem(k)||''}catch(_){return ''}}, set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}, del:k=>{try{localStorage.removeItem(k)}catch(_){}}};
 const sharedToken = new URLSearchParams(location.search).get('token') || '';
 const themes = [['paper','Bright'],['ocean','Ocean'],['slate','Slate'],['ember','Ember']];
-const pages = {'/overview':'Overview','/channels':'Channels','/configuration':'Configuration','/activity':'Activity','/telegraph':'Telegraph publisher','/recovery':'Recovery center','/settings':'Settings'};
+const pages = {'/overview':'Overview','/channels':'Channels','/configuration':'Configuration','/activity':'Activity','/telegraph':'Telegraph publisher','/members':'Group member manager','/recovery':'Recovery center','/settings':'Settings'};
 const app = {guestKey:LS.get('tcd_guest'),token:LS.get('tcd_token'),theme:LS.get('tcd_theme')||'paper',me:null,requireLogin:false,allowRegistration:true,ready:false,authMode:'login',page:'/overview',status:null,config:null,events:[],dirty:false,refreshing:false,epoch:0,seenChallenge:null,recovery:null,openChallengeKey:null,recAction:null,recBusy:false,recQrUrl:'',recQrTimer:null,recMessagesTimer:null};
 if(!themes.some(([id])=>id===app.theme)) app.theme='paper';
 const esc = value => String(value==null?'':value).replace(/[&<>"']/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -403,7 +427,7 @@ document.querySelectorAll('[data-theme-choice]').forEach(button=>button.addEvent
 $('themeBtn').addEventListener('click',toggleTheme);
 
 function currentPath(){
-  const old={'#overview':'/overview','#groups':'/channels','#channels':'/channels','#config':'/configuration','#configuration':'/configuration','#activity':'/activity','#telegraph':'/telegraph','#recovery':'/recovery','#settings':'/settings'};
+  const old={'#overview':'/overview','#groups':'/channels','#channels':'/channels','#config':'/configuration','#configuration':'/configuration','#activity':'/activity','#telegraph':'/telegraph','#members':'/members','#recovery':'/recovery','#settings':'/settings'};
   if(old[location.hash]){const path=old[location.hash];history.replaceState({},'',path+location.search);return path}
   const path=location.pathname.replace(/\/$/,'')||'/overview';
   if(path==='/index.html')return '/overview';
@@ -415,6 +439,7 @@ function showPage(path,{push=false,focus=false}={}){
   if(push && (location.pathname.replace(/\/$/,'')||'/overview')!==path)history.pushState({},'',path+location.search);
   app.page=path;
   if(path==='/recovery'&&app.ready)renderRecovery();
+  if(path==='/members'&&app.ready)memberCheckStatus();
   if(path==='/telegraph'&&app.ready)tgLoadStatus();
   document.querySelectorAll('[data-page]').forEach(section=>{section.hidden=section.dataset.page!==path});
   document.querySelectorAll('.nav-link[data-route]').forEach(link=>{const on=link.dataset.route===path;link.classList.toggle('active',on);if(on)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
@@ -790,6 +815,48 @@ function updateIdentity(me){
   $('accountActionTitle').textContent=guest?'Account access':'Session';$('accountActionDetail').textContent=guest?'Signing in opens a separate workspace.':'Signing out disconnects recovery but does not stop a running bot.';
   $('guestBanner').hidden=!guest;$('topAuth').hidden=!guest;renderRecovery();
 }
+// ---- Telegram group member manager ---------------------------------------
+let memberRows=[];
+let memberSourceUsed='';
+function memberMessage(id,message,kind=''){const el=$(id);if(!el)return;el.textContent=message;el.className='message'+(kind?' '+kind:'')}
+function renderMemberRows(){
+  const q=($('memberSearch').value||'').trim().toLowerCase();
+  const rows=memberRows.filter(m=>(m.name+' '+m.username).toLowerCase().includes(q));
+  $('memberCount').textContent=memberRows.length+' found';
+  $('memberFilterCount').textContent=rows.length+' shown';
+  if(!rows.length){$('memberResults').innerHTML='<div class="empty"><strong>No matching members</strong><p>Change the search term or scan another source group.</p></div>';return}
+  $('memberResults').innerHTML=rows.map(m=>'<div class="member-row"><div class="member-identity"><span class="avatar">'+esc((m.name||'U').slice(0,1))+'</span><div><strong>'+esc(m.name)+'</strong><small>'+(m.username?'@'+esc(m.username):'No public username')+'</small></div></div><span class="pill '+(m.mutual_contact?'success':'warning')+'">'+(m.mutual_contact?'Mutual contact':'Not mutual')+'</span><button class="btn sm '+(m.mutual_contact?'primary':'')+'" type="button" data-member-invite="'+m.id+'">'+(m.mutual_contact?'Add individually':'Get invite link')+'</button></div>').join('');
+}
+async function memberCheckStatus(){
+  try{const s=await api('/api/members/status');const state=s.telegram&&s.telegram.state;if(state!=='connected')memberMessage('memberScanMessage','Connect a Telegram user session in Recovery center before scanning.','warn');else memberMessage('memberScanMessage','Telegram account connected.','ok')}
+  catch(e){memberMessage('memberScanMessage',e.message||'Could not check Telegram connection.','error')}
+}
+$('memberScan').addEventListener('click',async()=>{
+  const source=$('memberSource').value.trim(),password=$('memberRelayPassword').value;
+  if(!source||!password){memberMessage('memberScanMessage','Enter a source group and your Relay password.','warn');return}
+  busy($('memberScan'),true,'Scanning…');memberMessage('memberScanMessage','Reading participants from Telegram…');
+  try{const r=await api('/api/members/scan',{method:'POST',body:JSON.stringify({confirm:true,source,limit:Number($('memberLimit').value),relay_password:password})});memberRows=r.members||[];memberSourceUsed=source;renderMemberRows();memberMessage('memberScanMessage','Loaded '+memberRows.length+' available members.','ok')}
+  catch(e){memberMessage('memberScanMessage',e.message||'Member scan failed.','error')}
+  finally{busy($('memberScan'),false)}
+});
+$('memberSearch').addEventListener('input',renderMemberRows);
+$('memberResults').addEventListener('click',async event=>{
+  const button=event.target.closest('[data-member-invite]');if(!button)return;
+  const destination=$('memberDestination').value.trim(),password=$('memberRelayPassword').value;
+  if(!destination||!password){memberMessage('memberActionMessage','Enter a destination group and your Relay password first.','warn');return}
+  const userId=Number(button.dataset.memberInvite),member=memberRows.find(m=>m.id===userId);
+  if(!member)return;
+  const proceed=await askConfirm(member.mutual_contact?'Add this member?':'Generate a destination invite link?',member.mutual_contact?'Relay will ask Telegram to add this one mutual contact.':'Telegram restricts direct addition for this person. Relay will generate a link for you to share so they can choose to join.');
+  if(!proceed)return;
+  button.disabled=true;button.textContent='Working…';memberMessage('memberActionMessage','Processing one member…');
+  try{const r=await api('/api/members/invite',{method:'POST',body:JSON.stringify({confirm:true,destination,source:memberSourceUsed,user_id:userId,relay_password:password})});
+    if(r.status==='invitation_required')memberMessage('memberActionMessage',r.message+' Invite link: '+r.invite_link,'warn');
+    else memberMessage('memberActionMessage',r.message||'Request completed.','ok');
+    button.textContent=r.status==='added'?'Added':r.status==='already_member'?'Already in group':'Invite link ready';
+    button.disabled=true;
+  }catch(e){button.disabled=false;button.textContent=member.mutual_contact?'Add individually':'Get invite link';memberMessage('memberActionMessage',e.message||'Could not process this member.','error')}
+});
+
 // ---- Telegraph publisher -------------------------------------------------
 const TG_MAX_PDF=20*1024*1024;
 let tgStatusLoaded=false, tgEditPath='', tgOffset=0;
