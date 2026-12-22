@@ -207,7 +207,7 @@ def verify_encrypted_archive(encrypted: Path, key: bytes, workdir: Path):
     _safe_extract(archive, extracted)
     db_count = 0
     for path in extracted.rglob("*"):
-        if path.is_file() and path.suffix.lower() in (".db", ".sqlite", ".sqlite3"):
+        if path.is_file() and path.suffix.lower() in (".db", ".sqlite", ".sqlite3", ".session"):
             conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=15)
             try:
                 check = conn.execute("PRAGMA integrity_check").fetchone()
