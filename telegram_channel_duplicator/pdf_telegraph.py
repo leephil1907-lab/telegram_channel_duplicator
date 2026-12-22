@@ -876,7 +876,7 @@ class _EditorParser(HTMLParser):
                     raise ConversionError("An embedded image exceeds the 10 MB limit.")
                 if payload:
                     node["_image"] = {"name": f"paste-{ext[:4] or 'img'}.{ext}", "bytes": payload}
-            elif src.startswith(("http://", "https://")):
+            elif src.startswith("https://"):
                 if mapped == "iframe" and not _allowed_embed(src):
                     raise ConversionError("Unsupported video embed URL. Use a supported Telegraph embed.")
                 node["attrs"] = {"src": src}
@@ -1080,23 +1080,13 @@ def ensure_telegraph_nodes(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         if tag == "figure":
             children = node.get("children") or []
-            images = [c for c in children if isinstance(c, dict) and c.get("tag") == "img"]
-            rest = [c for c in children if c not in images]
-            if images:
+            media = [c for c in children if isinstance(c, dict) and c.get("tag") in ("img", "video", "iframe")]
+            if media:
                 flush()
-                texty = [c for c in rest
-                         if (isinstance(c, str) and c.strip())
-                         or (isinstance(c, dict) and c.get("tag") in _ROOT_INLINE)]
-                fig_children: list[Any] = list(images)
-                if texty:
-                    fig_children.append({"tag": "figcaption", "children": texty})
-                out.append({"tag": "figure", "children": fig_children})
+                out.append({"tag": "figure", "children": children})
             else:
-                for c in rest:
-                    if isinstance(c, str):
-                        if c:
-                            run.append(c)
-                    elif isinstance(c, dict):
+                for c in children:
+                    if isinstance(c, (str, dict)):
                         run.append(c)
             continue
         if tag in ("ul", "ol"):
@@ -1201,7 +1191,7 @@ def _materialize_images(nodes: list[dict[str, Any]], session: requests.Session) 
                 if not payload:
                     raise ConversionError("Embedded image data is missing from the PDF")
                 name = str(image.get("name") or "image.png")
-                key = hashlib.sha1(payload).hexdigest()
+                key = hashlib.sha256(payload).hexdigest()
                 if key not in cache:
                     cache[key] = _upload_image(payload, name, session)
                 obj.setdefault("attrs", {})["src"] = cache[key]
