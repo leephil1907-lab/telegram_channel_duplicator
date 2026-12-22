@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Relay is a secure Telegram workspace for channel mirroring, account recovery and PDF-to-Telegraph publishing.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Relay — Telegram workspace">
+<meta property="og:description" content="Manage Telegram channel mirroring and publish PDF documents to Telegraph from one secure workspace.">
 <meta name="theme-color" content="#101c32">
 <title>Overview · Relay</title>
 <style>
@@ -96,6 +100,65 @@ dialog{max-width:calc(100vw - 32px);border:1px solid var(--line);border-radius:1
 .tg-result{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-left:3px solid var(--success);background:var(--surface-2);border-radius:8px;padding:12px 14px;margin-top:14px}
 .tg-result .notice-icon{width:34px;height:34px;flex:none;border-radius:8px;background:var(--primary-soft);color:var(--success);display:grid;place-items:center}
 .tg-result strong{font-size:12.5px;display:block}.tg-result p{margin:3px 0 0;font-size:12px;word-break:break-all}
+
+/* 2026 interface refinement: clearer hierarchy, calmer surfaces and stronger mobile ergonomics. */
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-optical-sizing:auto}
+body[data-theme='paper']{--bg:#f3f5fa;--surface:#fff;--surface-2:#f7f8fc;--ink:#17213a;--muted:#68758d;--line:#e3e8f1;--primary:#5268ed;--on-primary:#fff;--primary-dark:#4055d4;--primary-soft:#edf0ff;--success:#178766;--success-bg:#e8f6f0;--warning:#a96c12;--warning-bg:#fff5e3;--danger:#cb4f5c;--danger-bg:#fff0f1;--shadow:0 8px 28px rgba(26,42,78,.045);color-scheme:light}
+body{font-size:14px;line-height:1.55;letter-spacing:-.006em}
+.shell{grid-template-columns:256px minmax(0,1fr)}
+.sidebar{background:linear-gradient(165deg,#111b31 0%,#17243e 58%,#1c2b49 100%);padding:27px 17px 20px;border-right:1px solid rgba(255,255,255,.06)}
+.brand{padding:0 10px;gap:12px}
+.brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#7185ff,#4b5fe0);box-shadow:0 9px 24px rgba(82,104,237,.3)}
+.brand-name{font-size:21px;letter-spacing:-.055em}
+.workspace-label{margin-top:39px;color:#8291ac;font-size:9px;letter-spacing:.17em}
+.nav-list{gap:5px}
+.nav-link{padding:11px 13px;border-radius:10px;font-size:12.5px;color:#aebbd0}
+.nav-link.active{background:linear-gradient(100deg,rgba(103,125,255,.2),rgba(103,125,255,.08));border-color:rgba(139,155,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.015)}
+.nav-link.active::before{left:-18px;width:3px;height:25px;background:#8798ff}
+.nav-link.active .icon{color:#a9b6ff}
+.side-card{border-radius:13px;background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.085);padding:15px}
+.side-account{border-top-color:rgba(255,255,255,.09)}
+.topbar{height:72px;padding:0 clamp(22px,3.2vw,48px);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(16px);border-bottom-color:color-mix(in srgb,var(--line) 78%,transparent)}
+.content{max-width:1600px;padding:clamp(26px,3.1vw,44px) clamp(20px,3.2vw,48px) 58px}
+.page-heading{margin-bottom:29px}
+.page-heading h1{font-size:clamp(27px,2.3vw,34px);letter-spacing:-.055em;font-weight:780}
+.page-heading p{font-size:13px;max-width:680px;line-height:1.65}
+.eyebrow{font-size:9px;letter-spacing:.19em;margin-bottom:13px}
+.card{border-radius:15px;box-shadow:var(--shadow);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.card-head{padding:22px 24px 0}
+.card-body{padding:21px 24px 23px}
+.card-head h2{font-size:14px;letter-spacing:-.025em}
+.stat-card{padding:20px 21px 18px;border-radius:15px}
+.stat-label{font-size:11px;letter-spacing:.005em}
+.stat-value{font-size:30px;letter-spacing:-.055em}
+.stat-icon{width:37px;height:37px;border-radius:11px}
+.btn{border-radius:10px;padding:10px 15px;min-height:40px;font-size:12px;letter-spacing:-.005em}
+.btn.sm{min-height:34px;border-radius:9px}
+.icon-button{width:38px;height:38px;border-radius:10px}
+.input,.search input,.select,textarea{border-radius:10px;padding:11px 13px}
+.search input{height:42px}
+.editor{border-radius:12px;line-height:1.8;padding:17px}
+.notice{border-radius:13px;padding:15px 17px}
+.notice-icon{border-radius:11px;width:40px;height:40px}
+.status-panel{border-radius:12px;padding:15px}
+.group-card{border-radius:15px;padding:21px}
+.auth-screen{background:radial-gradient(ellipse at 15% 10%,rgba(92,113,241,.09),transparent 35%),var(--bg)}
+.auth-box{max-width:460px;border-radius:20px;padding:39px;box-shadow:0 22px 70px rgba(20,35,70,.09)}
+.auth-box h2{font-size:28px;letter-spacing:-.055em}
+.auth-box .field .input{height:46px}
+.tg-editor{border-radius:12px;padding:20px 22px;line-height:1.75}
+.tg-toolbar{gap:7px}
+.tg-toolbar .btn{min-width:37px}
+.tg-result{border-radius:12px;padding:14px 16px}
+.toast{border-radius:11px;padding:13px 16px}
+.footer{padding-top:24px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 62%,white);outline-offset:3px}
+@media(hover:hover){.card:hover{border-color:color-mix(in srgb,var(--primary) 20%,var(--line));box-shadow:0 13px 36px rgba(26,42,78,.07)}.group-card:hover{transform:translateY(-2px)}}
+@media(max-width:1100px){.shell{grid-template-columns:232px minmax(0,1fr)}.sidebar{padding-left:14px;padding-right:14px}.content{padding-left:27px;padding-right:27px}}
+@media(max-width:850px){.shell{display:block}.sidebar{width:min(290px,86vw);padding:24px 17px 20px}.topbar{height:66px}.content{padding:29px 25px 46px}}
+@media(max-width:680px){.content{padding:23px 16px 34px}.topbar{padding:0 16px}.page-heading{margin-bottom:22px}.page-heading h1{font-size:26px}.card-head{padding:18px 17px 0}.card-body{padding:17px}.stat-card{padding:16px}.stat-value{font-size:26px}.auth-box{padding:25px 21px;border-radius:16px}.tg-editor{min-height:260px;padding:15px}.toolbar{gap:9px}}
+@media(max-width:390px){.topbar{height:60px}.content{padding-left:13px;padding-right:13px}.stat-card{padding:14px}.stat-value{font-size:24px}.btn{padding:9px 11px}}
+
 </style>
 </head>
 <body data-theme="paper" class="light">
@@ -680,10 +743,12 @@ function updateIdentity(me){
 const TG_MAX_PDF=20*1024*1024;
 let tgStatusLoaded=false;
 function tgMsg(id,text,kind){const el=$(id);el.className='message '+(kind||'');el.textContent=text||''}
-async function tgBase64(file){
+async async function tgBase64(file){
   if(!file)throw new Error('Choose a PDF file first.');
   if(file.size>TG_MAX_PDF)throw new Error('Choose a PDF under 20 MB.');
-  const bytes=new Uint8Array(await file.arrayBuffer());let result='';
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  if(bytes.length<5||new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-')throw new Error('This file does not contain a valid PDF header. Choose a PDF document.');
+  let result='';
   for(let i=0;i<bytes.length;i+=0x8000)result+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   return btoa(result);
 }
@@ -696,6 +761,7 @@ async function tgLoadStatus(){
 }
 $('tgFile').addEventListener('change',()=>{
   const file=$('tgFile').files[0];
+  if(file&&file.size>TG_MAX_PDF){$('tgFile').value='';$('tgFileName').textContent='No file chosen · PDF up to 20 MB';tgMsg('tgExtractMsg','The PDF must be 20 MB or smaller.','error');return}
   $('tgFileName').textContent=file?file.name+' · '+count(Math.max(1,Math.round(file.size/1024)),'KB'):'No file chosen · PDF up to 20 MB';
   tgMsg('tgExtractMsg','');
 });
