@@ -18,7 +18,6 @@ from .auth import Auth
 from .account_recovery import RecoverySession, RecoveryError
 from .runner import BotRunner
 from .store import Store
-from .disaster_recovery import BackupScheduler, DisasterRecovery
 
 KEY_RE = re.compile(r"^[wg]_[0-9a-f]{32}$")
 
@@ -64,11 +63,6 @@ class WorkspaceManager:
         )
         self._workspaces: Dict[str, Workspace] = {}
         self._lock = threading.RLock()
-        retention = int(os.environ.get("BACKUP_RETENTION_DAYS", "30"))
-        interval = int(os.environ.get("BACKUP_INTERVAL_HOURS", "24"))
-        self.backup_service = DisasterRecovery(self.data_dir, retention_days=retention)
-        self.backup_scheduler = BackupScheduler(self.backup_service, interval_hours=interval)
-        self.backup_scheduler.start()
 
     def workspace(self, key: str) -> Workspace:
         if not KEY_RE.match(key):
@@ -118,7 +112,6 @@ class WorkspaceManager:
             return len(self._workspaces)
 
     def close(self) -> None:
-        self.backup_scheduler.close()
         with self._lock:
             workspaces = list(self._workspaces.values())
             self._workspaces.clear()
