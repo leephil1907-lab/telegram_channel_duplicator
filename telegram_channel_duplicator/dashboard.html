@@ -101,6 +101,29 @@ dialog{max-width:calc(100vw - 32px);border:1px solid var(--line);border-radius:1
 .tg-result .notice-icon{width:34px;height:34px;flex:none;border-radius:8px;background:var(--primary-soft);color:var(--success);display:grid;place-items:center}
 .tg-result strong{font-size:12.5px;display:block}.tg-result p{margin:3px 0 0;font-size:12px;word-break:break-all}
 
+/* Telegraph Studio editor refresh */
+.tg-editor-topline{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:20px 0 14px}
+.tg-editor-topline>div{display:grid;gap:3px}.tg-editor-kicker,.tg-tool-label,.tg-writing-meta{font-size:9px;font-weight:800;letter-spacing:.14em;color:var(--muted)}
+.tg-editor-topline strong{font-size:15px;letter-spacing:-.025em}.tg-editor-topline small{font-size:11px;color:var(--muted)}
+.tg-live-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--line);border-radius:30px;font-size:10px;font-weight:700;color:var(--success);white-space:nowrap}
+.tg-live-pill i{width:7px;height:7px;background:var(--success);border-radius:50%;box-shadow:0 0 0 3px var(--success-bg)}
+.tg-toolbar{display:grid;gap:9px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);margin:0 0 13px}
+.tg-tool-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tg-tool-label{width:100%;margin-bottom:1px}
+.tg-toolbar .btn{min-height:34px;background:var(--surface);font-size:11px}
+.tg-toolbar .btn[data-tg-insert]{border-color:color-mix(in srgb,var(--primary) 18%,var(--line))}
+.tg-toolbar .btn[data-tg-insert]:hover{background:var(--primary-soft)}
+.tg-writing-meta{display:flex;justify-content:space-between;gap:12px;margin:0 2px 8px}
+.tg-editor{min-height:390px;max-height:none;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:clamp(18px,4vw,34px);line-height:1.8;font-size:15px;white-space:normal;word-wrap:break-word;box-shadow:inset 0 1px 2px rgba(20,30,50,.025)}
+.tg-editor:empty:before{content:attr(data-placeholder);color:var(--muted);opacity:.72;pointer-events:none}
+.tg-editor:focus{outline:2px solid color-mix(in srgb,var(--primary) 45%,transparent);outline-offset:2px;border-color:var(--primary)}
+.tg-editor p{margin:0 0 1.05em}.tg-editor h3{font-size:1.55em;line-height:1.25;margin:1.1em 0 .55em;letter-spacing:-.035em}.tg-editor h4{font-size:1.2em;line-height:1.35;margin:1em 0 .45em;letter-spacing:-.02em}
+.tg-editor blockquote{background:var(--surface-2);border-left:3px solid var(--primary);border-radius:0 9px 9px 0;padding:13px 16px;color:var(--muted);margin:1em 0}
+.tg-editor figure{margin:1em 0}.tg-editor figure img,.tg-editor figure video{max-width:100%;height:auto;border-radius:10px}
+.tg-editor hr{border:0;border-top:1px solid var(--line);margin:1.4em 0}
+.tg-editor-foot{display:flex;justify-content:space-between;gap:12px;padding:9px 2px 0;color:var(--muted);font-size:10px}
+@media(max-width:600px){.tg-editor-topline{align-items:flex-start}.tg-editor{min-height:330px;padding:17px;font-size:14px}.tg-toolbar{padding:10px}.tg-editor-foot{flex-direction:column;gap:3px}}
+
 /* 2026 interface refinement: clearer hierarchy, calmer surfaces and stronger mobile ergonomics. */
 :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-optical-sizing:auto}
 body[data-theme='paper']{--bg:#f3f5fa;--surface:#fff;--surface-2:#f7f8fc;--ink:#17213a;--muted:#68758d;--line:#e3e8f1;--primary:#5268ed;--on-primary:#fff;--primary-dark:#4055d4;--primary-soft:#edf0ff;--success:#178766;--success-bg:#e8f6f0;--warning:#a96c12;--warning-bg:#fff5e3;--danger:#cb4f5c;--danger-bg:#fff0f1;--shadow:0 8px 28px rgba(26,42,78,.045);color-scheme:light}
@@ -266,20 +289,35 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
             <div id="tgAttachments" class="tg-attachments" hidden><strong>Files found inside the PDF</strong><p class="control-hint">Telegraph cannot host files or video. Download them below and share the links yourself — links written inside the PDF stay clickable on the published page.</p><ul id="tgAttachmentList"></ul></div>
             <div id="tgEditMode" hidden class="field"><strong>Editing an existing page</strong> <button class="btn sm" type="button" id="tgCancelEdit">Publish as new instead</button></div>
             <div class="field"><label class="form-label" for="tgTitle">Page title</label><input class="input" id="tgTitle" type="text" maxlength="256" placeholder="Telegraph page title"></div>
-            <div class="tg-toolbar" role="toolbar" aria-label="Text formatting">
-              <button class="btn sm" type="button" data-tg-cmd="bold" title="Bold"><strong>B</strong></button>
-              <button class="btn sm" type="button" data-tg-cmd="italic" title="Italic"><em>I</em></button>
-              <button class="btn sm" type="button" data-tg-cmd="underline" title="Underline"><u>U</u></button>
-              <button class="btn sm" type="button" data-tg-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
-              <button class="btn sm" type="button" data-tg-cmd="formatBlock:&lt;h3&gt;" title="Heading">H3</button>
-              <button class="btn sm" type="button" data-tg-cmd="formatBlock:&lt;h4&gt;" title="Subheading">H4</button>
-              <button class="btn sm" type="button" data-tg-cmd="formatBlock:&lt;p&gt;" title="Paragraph">P</button>
-              <button class="btn sm" type="button" data-tg-cmd="insertUnorderedList" title="Bulleted list">• List</button>
-              <button class="btn sm" type="button" data-tg-cmd="insertOrderedList" title="Numbered list">1. List</button>
-              <button class="btn sm" type="button" data-tg-cmd="removeFormat" title="Clear formatting">Clear</button>
+            <div class="tg-editor-topline"><div><span class="tg-editor-kicker">CONTENT STUDIO</span><strong>Write and arrange your article</strong><small>Choose a block to insert, then type directly into the page.</small></div><span class="tg-live-pill"><i></i> Live editor</span></div>
+            <div class="tg-toolbar" role="toolbar" aria-label="Insert content blocks">
+              <div class="tg-tool-group"><span class="tg-tool-label">INSERT</span>
+                <button class="btn sm" type="button" data-tg-insert="p" title="Add paragraph">＋ Paragraph</button>
+                <button class="btn sm" type="button" data-tg-insert="h3" title="Add heading">H3 Heading</button>
+                <button class="btn sm" type="button" data-tg-insert="h4" title="Add subheading">H4 Subheading</button>
+                <button class="btn sm" type="button" data-tg-insert="blockquote" title="Add quotation">❝ Quote</button>
+                <button class="btn sm" type="button" data-tg-insert="pre" title="Add code block">Code</button>
+                <button class="btn sm" type="button" data-tg-insert="ul" title="Add bulleted list">• Bullets</button>
+                <button class="btn sm" type="button" data-tg-insert="ol" title="Add numbered list">1. Numbered</button>
+              </div>
+              <div class="tg-tool-group"><span class="tg-tool-label">FORMAT</span>
+                <button class="btn sm" type="button" data-tg-cmd="bold" title="Bold"><strong>B</strong></button>
+                <button class="btn sm" type="button" data-tg-cmd="italic" title="Italic"><em>I</em></button>
+                <button class="btn sm" type="button" data-tg-cmd="underline" title="Underline"><u>U</u></button>
+                <button class="btn sm" type="button" data-tg-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+                <button class="btn sm" type="button" data-tg-cmd="createLink" title="Insert link">Link</button>
+                <button class="btn sm" type="button" data-tg-cmd="removeFormat" title="Clear formatting">Clear</button>
+              </div>
+              <div class="tg-tool-group"><span class="tg-tool-label">MEDIA &amp; EDIT</span>
+                <button class="btn sm" id="tgAddImage" type="button">＋ Image</button>
+                <button class="btn sm" id="tgAddVideo" type="button">＋ Video</button>
+                <button class="btn sm" type="button" data-tg-cmd="undo" title="Undo">↶ Undo</button>
+                <button class="btn sm" type="button" data-tg-cmd="redo" title="Redo">↷ Redo</button>
+              </div>
             </div>
-            <div class="editor-actions"><button class="btn sm" id="tgAddImage" type="button">Add image URL</button><button class="btn sm" id="tgAddVideo" type="button">Add video URL</button></div>
-            <div id="tgEditor" class="tg-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Telegraph page content" spellcheck="true"></div>
+            <div class="tg-writing-meta"><span>ARTICLE BODY</span><span id="tgWordCount">0 words · 0 characters</span></div>
+            <div id="tgEditor" class="tg-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Telegraph page content" spellcheck="true" data-placeholder="Start writing your article here. Add a paragraph, heading, quote, list or media block above."></div>
+            <div class="tg-editor-foot"><span>Changes are included when you publish.</span><span>Telegraph formatting supported</span></div>
             <div class="tg-publish-grid">
               <div class="field"><label class="form-label" for="tgToken">Telegraph access token</label><input class="input" id="tgToken" type="password" autocomplete="off" placeholder="Paste a token, or leave empty to use the server token"><p class="field-hint">Get one from <span class="code">api.telegra.ph/createAccount</span>. It stays in this tab and is never stored.</p></div>
               <div class="field"><label class="form-label" for="tgAuthor">Author name <span class="tg-optional">(optional)</span></label><input class="input" id="tgAuthor" type="text" maxlength="128" placeholder="Shown on the page"></div>
@@ -810,7 +848,7 @@ async function tgListPages(reset){
         try{
           const d=await api('/api/telegraph/load',{method:'POST',body:JSON.stringify({url:page.url})});
           $('tgTitle').value=d.title||'';$('tgAuthor').value=d.author_name||'';$('tgAuthorUrl').value=d.author_url||'';
-          $('tgEditor').innerHTML=d.html||'<p></p>';tgRenderAttachments([]);$('tgResult').hidden=true;
+          $('tgEditor').innerHTML=d.html||'<p></p>';tgUpdateStats();tgRenderAttachments([]);$('tgResult').hidden=true;
           tgEditPath=page.path;$('tgEditMode').hidden=false;$('tgEditorCard').hidden=false;
           $('tgImageCount').textContent=$('tgEditor').querySelectorAll('img,video,iframe').length+' media items';
           tgMsg('tgPublishMsg','Editing existing page. Publishing will update it.','ok');$('tgEditorCard').scrollIntoView({block:'start'});
@@ -833,7 +871,7 @@ $('tgLoad').addEventListener('click',async()=>{
   try{
     const data=await api('/api/telegraph/load',{method:'POST',body:JSON.stringify({url})});
     tgNewPage();$('tgTitle').value=data.title||'';$('tgAuthor').value=data.author_name||'';$('tgAuthorUrl').value=data.author_url||'';
-    $('tgEditor').innerHTML=data.html||'<p></p>';
+    $('tgEditor').innerHTML=data.html||'<p></p>';tgUpdateStats();
     const n=$('tgEditor').querySelectorAll('img,video,iframe').length;
     $('tgImageCount').textContent=n+' media items';
     tgRenderAttachments([]);$('tgResult').hidden=true;tgMsg('tgPublishMsg','');$('tgEditorCard').hidden=false;
@@ -842,18 +880,57 @@ $('tgLoad').addEventListener('click',async()=>{
   }catch(error){tgMsg('tgLoadMsg',error.message,'error')}
   finally{busy($('tgLoad'),false)}
 });
+let tgSavedRange=null;
+function tgRememberCaret(){
+  const selection=window.getSelection();
+  if(selection&&selection.rangeCount&&$('tgEditor').contains(selection.anchorNode))tgSavedRange=selection.getRangeAt(0).cloneRange();
+}
+function tgInsertNode(node){
+  const editor=$('tgEditor');editor.focus();
+  const selection=window.getSelection();
+  if(tgSavedRange&&editor.contains(tgSavedRange.startContainer)){
+    selection.removeAllRanges();selection.addRange(tgSavedRange);
+  }
+  let range=selection&&selection.rangeCount?selection.getRangeAt(0):null;
+  if(range&&editor.contains(range.startContainer)){
+    range.deleteContents();range.insertNode(node);range.setStartAfter(node);range.collapse(true);
+    selection.removeAllRanges();selection.addRange(range);tgSavedRange=range.cloneRange();
+  }else{editor.appendChild(node);const r=document.createRange();r.selectNodeContents(editor);r.collapse(false);selection.removeAllRanges();selection.addRange(r);tgSavedRange=r.cloneRange()}
+  tgUpdateStats();$('tgImageCount').textContent=editor.querySelectorAll('img,video,iframe').length+' media items';
+}
+function tgInsertBlock(tag){
+  let node;
+  if(tag==='ul'||tag==='ol'){node=document.createElement(tag);for(let i=0;i<3;i++){const li=document.createElement('li');li.textContent='List item '+(i+1);node.appendChild(li)}}
+  else{node=document.createElement(tag);node.textContent=tag==='p'?'Start typing your paragraph…':tag==='h3'?'New heading':tag==='h4'?'New subheading':tag==='blockquote'?'Write a quotation…':'Add code here…';}
+  tgInsertNode(node);
+  if(tag==='p'||tag==='h3'||tag==='h4'||tag==='blockquote'||tag==='pre'){
+    const range=document.createRange();range.selectNodeContents(node);range.collapse(false);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);tgSavedRange=range.cloneRange();
+  }
+}
 function tgAddMedia(tag){
   const raw=window.prompt('Enter the HTTPS '+(tag==='img'?'image':'video')+' URL:');
   if(!raw)return;
   try{
-    const url=new URL(raw);
+    const url=new URL(raw.trim());
     if(url.protocol!=='https:')throw new Error('Use an HTTPS URL.');
     const figure=document.createElement('figure'),media=document.createElement(tag);
-    media.src=url.href;if(tag==='video')media.controls=true;
-    media.style.maxWidth='100%';figure.appendChild(media);$('tgEditor').appendChild(figure);
-    $('tgImageCount').textContent=$('tgEditor').querySelectorAll('img,video,iframe').length+' media items';
+    media.src=url.href;if(tag==='video'){media.controls=true;media.preload='metadata'}
+    media.alt=tag==='img'?'Article image':'';
+    figure.appendChild(media);tgInsertNode(figure);
   }catch(error){tgMsg('tgPublishMsg',error.message,'error')}
 }
+function tgUpdateStats(){
+  const editor=$('tgEditor'),text=editor.innerText||'',words=(text.trim().match(/\S+/g)||[]).length;
+  $('tgWordCount').textContent=words+' words · '+text.length+' characters';
+}
+$('tgEditor').addEventListener('keyup',()=>{tgRememberCaret();tgUpdateStats()});
+$('tgEditor').addEventListener('mouseup',tgRememberCaret);
+$('tgEditor').addEventListener('input',tgUpdateStats);
+document.querySelectorAll('[data-tg-insert]').forEach(button=>{
+  button.addEventListener('mousedown',event=>event.preventDefault());
+  button.addEventListener('click',()=>tgInsertBlock(button.dataset.tgInsert));
+});
+
 $('tgAddImage').addEventListener('click',()=>tgAddMedia('img'));
 $('tgAddVideo').addEventListener('click',()=>tgAddMedia('video'));
 $('tgFile').addEventListener('change',()=>{
@@ -869,7 +946,7 @@ $('tgExtract').addEventListener('click',async()=>{
   try{
     const data=await api('/api/telegraph/extract',{method:'POST',body:JSON.stringify({pdf:await tgBase64(file),filename:file.name,keep_furniture:$('tgKeepFurniture').checked})});
     tgNewPage();$('tgTitle').value=data.title||'';
-    $('tgEditor').innerHTML=data.html||'<p></p>';
+    $('tgEditor').innerHTML=data.html||'<p></p>';tgUpdateStats();
     $('tgImageCount').textContent=data.images?count(data.images,'image')+' extracted':'No images';
     tgRenderAttachments(data.attachments||[]);
     $('tgResult').hidden=true;tgMsg('tgPublishMsg','');
@@ -892,10 +969,16 @@ function tgRenderAttachments(list){
   box.hidden=false;
 }
 document.querySelectorAll('[data-tg-cmd]').forEach(button=>{
+  button.addEventListener('mousedown',event=>event.preventDefault());
   button.addEventListener('click',()=>{
     const parts=button.dataset.tgCmd.split(':'),command=parts[0],argument=parts.slice(1).join(':')||null;
     $('tgEditor').focus();
-    document.execCommand('formatBlock'===command?'formatBlock':command,false,argument);
+    if(command==='createLink'){
+      const url=window.prompt('Enter the HTTPS link URL:');if(!url)return;
+      try{const parsed=new URL(url);if(parsed.protocol!=='https:')throw new Error('Use an HTTPS link.');document.execCommand('createLink',false,parsed.href)}
+      catch(error){tgMsg('tgPublishMsg',error.message,'error');return}
+    }else document.execCommand(command,false,argument);
+    tgRememberCaret();tgUpdateStats();
   });
 });
 $('tgPublish').addEventListener('click',async()=>{
