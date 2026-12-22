@@ -218,7 +218,8 @@ class DisasterRecovery:
     def __init__(self, data_dir: str, *, retention_days: int = 30):
         self.data_dir = Path(data_dir).resolve()
         self.retention_days = max(7, min(int(retention_days), 365))
-        self._lock = threading.Lock()
+        self._run_lock = threading.Lock()
+        self._status_lock = threading.Lock()
         self._status_path = self.data_dir / STATUS_FILE
         self._status = self._read_status()
 
@@ -230,7 +231,7 @@ class DisasterRecovery:
             return {}
 
     def status(self):
-        with self._lock:
+        with self._status_lock:
             return dict(self._status)
 
     def _save_status(self, value):
