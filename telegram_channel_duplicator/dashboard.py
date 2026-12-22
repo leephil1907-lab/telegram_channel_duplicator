@@ -503,6 +503,27 @@ class DashboardHandler(BaseHTTPRequestHandler):
             ws.store.event("config", f"Configuration updated: {len(config['groups'])} group(s)", "SUCCESS")
             return self._json({"ok": True, "message": f"{len(config['groups'])} group(s) validated"})
 
+        if path == "/api/telegraph/load":
+            from urllib.parse import urlsplit, unquote
+            raw = str(body.get("url") or "").strip()
+            try:
+                parsed = urlsplit(raw)
+                page = unquote(parsed.path).strip("/")
+                if parsed.scheme not in ("https", "http") or parsed.hostname != "telegra.ph" or not page or "/" in page:
+                    return self._json({"ok": False, "error": "Enter a valid telegra.ph article URL."}, 400)
+                response = self.server.telegraph_session.get(
+                    "https://api.telegra.ph/getPage/" + requests.utils.quote(page, safe=""),
+                    params={"return_content": "true"}, timeout=20)
+                result = response.json()
+                if not isinstance(result, dict) or not result.get("ok"):
+                    return self._json({"ok": False, "error": "Telegraph could not load this page."}, 400)
+                article = result.get("result") or {}
+                return self._json({"ok": True, "title": article.get("title", ""),
+                    "author_name": article.get("author_name", ""), "author_url": article.get("author_url", ""),
+                    "html": nodes_to_html(article.get("content") or [])})
+            except (requests.RequestException, ValueError):
+                return self._json({"ok": False, "error": "Could not load the Telegraph page."}, 502)
+
         if path == "/api/telegraph/check":
             supplied = str(body.get("token") or "").strip()
             if identity.is_guest and not supplied:
