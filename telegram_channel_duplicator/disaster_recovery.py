@@ -107,7 +107,7 @@ def _copy_consistent_tree(root: Path, destination: Path):
             if source.is_symlink() or filename == STATUS_FILE:
                 continue
             target = out_dir / filename
-            if source.suffix.lower() in (".db", ".sqlite", ".sqlite3"):
+            if source.suffix.lower() in (".db", ".sqlite", ".sqlite3", ".session"):
                 _sqlite_snapshot(source, target)
             else:
                 shutil.copy2(source, target)
@@ -294,7 +294,11 @@ class DisasterRecovery:
                     "message": "Uploaded, downloaded, decrypted and verified in an isolated restore directory.",
                 }
                 self._save_status(result)
-                self._apply_retention(client, bucket)
+                try:
+                    self._apply_retention(client, bucket)
+                except Exception:
+                    result["retention_warning"] = "Backup verified, but old-object cleanup failed."
+                    self._save_status(result)
                 return result
         except Exception as exc:
             result = {"state": "failed", "last_attempt_at": started,
