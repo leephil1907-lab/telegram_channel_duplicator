@@ -104,7 +104,10 @@ def _copy_consistent_tree(root: Path, destination: Path):
         out_dir.mkdir(parents=True, exist_ok=True)
         for filename in files:
             source = current_path / filename
-            if source.is_symlink() or filename == STATUS_FILE:
+            if (source.is_symlink() or filename == STATUS_FILE
+                    or filename.endswith(("-wal", "-shm", "-journal"))):
+                # The SQLite online-backup API below already folds committed WAL
+                # contents into the standalone snapshot; never copy live sidecars.
                 continue
             target = out_dir / filename
             if source.suffix.lower() in (".db", ".sqlite", ".sqlite3", ".session"):
@@ -180,7 +183,11 @@ def _safe_extract(archive: Path, destination: Path):
         members = tar.getmembers()
         if not members or len(members) > 100000:
             raise BackupError("Backup archive has an invalid file count")
+        total_size = 0
         for member in members:
+            total_size += max(0, member.size)
+            if total_size > 5 * 1024 * 1024 * 1024:
+                raise BackupError("Backup archive exceeds the 5 GiB restore-verification limit")
             path = Path(member.name)
             if path.is_absolute() or ".." in path.parts or member.issym() or member.islnk() or member.isdev():
                 raise BackupError("Backup archive contains an unsafe path")
