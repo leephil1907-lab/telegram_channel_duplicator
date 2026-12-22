@@ -244,7 +244,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
       <section class="page" data-page="/telegraph" aria-labelledby="telegraphTitle" hidden>
         <div class="page-heading"><div><div class="eyebrow">PDF to Telegraph</div><h1 id="telegraphTitle" tabindex="-1">Telegraph publisher</h1><p>Convert a PDF to a Telegraph page, edit it, then publish. The original wording is never rewritten.</p></div></div>
         <article class="card"><div class="card-head"><div><h2>Telegraph connection</h2><p>Verify your account with Telegraph before publishing. This does not create a page.</p></div></div>
-          <div class="card-body"><div class="editor-actions"><button class="btn" id="tgCheck" type="button">Check connection</button><span class="message" id="tgCheckMsg" role="status"></span></div><p class="field-hint">Uses the server token when signed in, or your own token entered in the editor below.</p></div></article>
+          <div class="card-body">
+            <div class="field"><label class="form-label" for="tgConnectToken">Telegraph access token</label><input class="input" id="tgConnectToken" type="password" autocomplete="off" placeholder="Paste your Telegraph access token"></div>
+            <div class="editor-actions"><button class="btn primary" id="tgConnect" type="button">Connect Telegraph</button><button class="btn" id="tgCheck" type="button">Check connection</button><span class="message" id="tgCheckMsg" role="status"></span></div>
+            <p class="field-hint">Connect validates the token with Telegraph and makes it active for this browser tab. You can obtain a token from telegra.ph using the Telegraph API createAccount method.</p>
+          </div></article>
         <article class="card"><div class="card-head"><div><h2>My Telegraph pages</h2><p>List pages belonging to the selected token, view statistics and edit existing pages.</p></div></div>
           <div class="card-body"><div class="editor-actions"><button class="btn primary" id="tgPages" type="button">Load my pages</button><button class="btn" id="tgMore" type="button" hidden>Load more</button><span id="tgPagesMsg" class="message" role="status"></span></div><div id="tgPageList"></div></div></article>
         <article class="card"><div class="card-head"><div><h2>Load Telegraph article</h2><p>Import a public article with its formatting and media into the editor.</p></div></div>
@@ -763,12 +767,22 @@ async function tgBase64(file){
   for(let i=0;i<bytes.length;i+=0x8000)result+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   return btoa(result);
 }
+async function tgVerifyConnection(button,token){
+  if(!token)throw new Error('Paste your Telegraph access token first.');
+  const data=await api('/api/telegraph/check',{method:'POST',body:JSON.stringify({token})});
+  $('tgToken').value=token;$('tgConnectToken').value=token;
+  tgMsg('tgCheckMsg','Connected: '+(data.account.short_name||data.account.author_name||'Telegraph account')+' · '+data.account.page_count+' pages','ok');
+}
+$('tgConnect').addEventListener('click',async()=>{
+  busy($('tgConnect'),true,'Connecting…');tgMsg('tgCheckMsg','');
+  try{await tgVerifyConnection($('tgConnect'),$('tgConnectToken').value.trim())}
+  catch(error){tgMsg('tgCheckMsg',error.message,'error')}
+  finally{busy($('tgConnect'),false)}
+});
 $('tgCheck').addEventListener('click',async()=>{
   busy($('tgCheck'),true,'Checking…');tgMsg('tgCheckMsg','');
-  try{
-    const data=await api('/api/telegraph/check',{method:'POST',body:JSON.stringify({token:$('tgToken').value.trim()})});
-    tgMsg('tgCheckMsg','Connected to Telegraph'+(data.account.short_name?' · '+data.account.short_name:''),'ok');
-  }catch(error){tgMsg('tgCheckMsg',error.message,'error')}
+  try{await tgVerifyConnection($('tgCheck'),$('tgConnectToken').value.trim()||$('tgToken').value.trim())}
+  catch(error){tgMsg('tgCheckMsg',error.message,'error')}
   finally{busy($('tgCheck'),false)}
 });
 async function tgLoadStatus(){
