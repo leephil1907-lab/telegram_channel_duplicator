@@ -12,10 +12,6 @@ services:
         value: /app/data
       - key: TCD_DB
         value: /app/data/state.db
-      - key: BACKUP_INTERVAL_HOURS
-        value: "24"
-      - key: BACKUP_RETENTION_DAYS
-        value: "30"
     disk:
       name: telebridge-data
       mountPath: /app/data
