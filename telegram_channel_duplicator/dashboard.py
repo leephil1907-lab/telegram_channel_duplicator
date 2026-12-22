@@ -372,7 +372,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path not in {"/api/auth/register", "/api/auth/login", "/api/auth/logout", "/api/start",
                         "/api/stop", "/api/reset", "/api/config/validate", "/api/config", "/api/telegram/challenge",
-                        "/api/telegraph/extract", "/api/telegraph/publish", "/api/telegraph/check",
+                        "/api/telegraph/extract", "/api/telegraph/publish", "/api/telegraph/check", "/api/telegraph/upload",
                         "/api/telegraph/load", "/api/telegraph/pages", "/api/telegraph/views",
                         "/api/recovery/connect", "/api/recovery/disconnect", "/api/recovery/challenge", "/api/recovery/resend",
                         "/api/recovery/verify", "/api/recovery/export", "/api/recovery/import",
@@ -384,7 +384,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return self._json({"error": "Content-Type must be application/json"}, 415)
         try:
             if path in ("/api/telegraph/extract", "/api/telegraph/publish"):
-                max_bytes = 30_000_000  # accommodates a 20 MiB PDF after base64 expansion and JSON overhead
+                max_bytes = 30_000_000
+            elif path == "/api/telegraph/upload":
+                max_bytes = 7_500_000  # accommodates a 20 MiB PDF after base64 expansion and JSON overhead
             elif path == "/api/recovery/import":
                 max_bytes = 1_500_000
             else:
@@ -510,6 +512,39 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         pass
             ws.store.event("config", f"Configuration updated: {len(config['groups'])} group(s)", "SUCCESS")
             return self._json({"ok": True, "message": f"{len(config['groups'])} group(s) validated"})
+
+        if path == "/api/telegraph/upload":
+            encoded = body.get("image")
+            filename = os.path.basename(str(body.get("filename") or "image"))
+            if not isinstance(encoded, str) or not encoded.strip():
+                return self._json({"ok": False, "error": "Choose an image to upload."}, 400)
+            if encoded.startswith("data:") and "," in encoded:
+                encoded = encoded.split(",", 1)[1]
+            try:
+                raw = base64.b64decode(encoded, validate=True)
+            except (ValueError, binascii.Error):
+                return self._json({"ok": False, "error": "The image data is invalid."}, 400)
+            if not raw or len(raw) > 5 * 1024 * 1024:
+                return self._json({"ok": False, "error": "Images must be between 1 byte and 5 MB."}, 413)
+            suffix = os.path.splitext(filename)[1].lower()
+            allowed = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif"}
+            content_type = allowed.get(suffix)
+            if content_type is None:
+                return self._json({"ok": False, "error": "Use a JPG, PNG or GIF image."}, 415)
+            # Send the image directly to Telegraph; no third-party mirror or permanent local copy.
+            try:
+                response = self.server.telegraph_session.post(
+                    "https://telegra.ph/upload",
+                    files={"file": (filename, raw, content_type)},
+                    timeout=45,
+                )
+                response.raise_for_status()
+                result = response.json()
+                if not isinstance(result, list) or not result or not isinstance(result[0], dict) or not result[0].get("src", "").startswith("/file/"):
+                    return self._json({"ok": False, "error": "Telegraph did not accept this image."}, 502)
+                return self._json({"ok": True, "url": "https://telegra.ph" + result[0]["src"]})
+            except (requests.RequestException, ValueError):
+                return self._json({"ok": False, "error": "Could not upload the image to Telegraph. Try again."}, 502)
 
         if path == "/api/telegraph/load":
             from urllib.parse import urlsplit, unquote
