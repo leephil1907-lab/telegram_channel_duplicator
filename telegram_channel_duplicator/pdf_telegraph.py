@@ -822,7 +822,7 @@ class _EditorParser(HTMLParser):
         "section": "p", "article": "p", "span": None, "font": None,
     }
     _VOID = {"br", "img", "hr"}
-    _DROP_CONTENT = {"script", "style", "noscript", "template", "svg", "iframe"}
+    _DROP_CONTENT = {"script", "style", "noscript", "template", "svg"}
     _BLOCKS = {"p", "h3", "h4", "ul", "ol", "li", "pre", "blockquote",
                "figure", "figcaption"}
 
@@ -936,7 +936,7 @@ def _flatten_img_wrappers(nodes: list[Any]) -> list[Any]:
     for node in nodes:
         if isinstance(node, dict) and node.get("tag") in ("p", "h3", "h4", "figcaption"):
             children = node.get("children") or []
-            images = [c for c in children if isinstance(c, dict) and c.get("tag") == "img"]
+            images = [c for c in children if isinstance(c, dict) and c.get("tag") in ("img", "video", "iframe")]
             if images:
                 rest = [c for c in children if c not in images]
                 if rest:
@@ -947,7 +947,7 @@ def _flatten_img_wrappers(nodes: list[Any]) -> list[Any]:
                 continue
         if isinstance(node, dict) and node.get("tag") == "figure":
             children = node.get("children") or []
-            if not any(isinstance(c, dict) and c.get("tag") == "img" for c in children):
+            if not any(isinstance(c, dict) and c.get("tag") in ("img", "video", "iframe") for c in children):
                 # A figure without an image would be rejected — keep its content.
                 out.append({"tag": "p", "children": children})
                 continue
