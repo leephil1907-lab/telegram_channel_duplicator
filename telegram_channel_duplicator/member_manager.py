@@ -44,6 +44,7 @@ async def scan_members(client, source, limit=500):
                 "username": str(getattr(user, "username", "") or "")[:64],
                 "mutual_contact": bool(getattr(user, "mutual_contact", False)),
                 "source": str(getattr(entity, "title", None) or source.strip())[:120],
+                "source_ref": source.strip(),
             })
         return members
     except errors.FloodWaitError as exc:
