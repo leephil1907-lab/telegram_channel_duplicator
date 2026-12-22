@@ -64,7 +64,7 @@ _BULLET_GLYPHS = "•·▪◦‣⁃"
 _ALLOWED_TAGS = frozenset({
     "p", "h3", "h4", "ul", "ol", "li", "br",
     "strong", "em", "u", "s", "code", "pre", "a",
-    "blockquote", "figure", "figcaption", "img",
+    "blockquote", "figure", "figcaption", "img", "video", "iframe",
 })
 _ROOT_INLINE = frozenset({"strong", "em", "u", "s", "code", "a", "br"})
 _BLOCK_LEVEL = frozenset({"p", "h3", "h4", "ul", "ol", "pre", "blockquote", "figure"})
@@ -749,7 +749,7 @@ def nodes_to_html(nodes: list[dict[str, Any]]) -> str:
             return
         tag = node.get("tag")
         children = node.get("children") or []
-        if tag == "img":
+        if tag in ("img", "video", "iframe"):
             src = str((node.get("attrs") or {}).get("src") or "")
             image = node.get("_image")
             if isinstance(image, dict) and image.get("bytes"):
@@ -759,7 +759,7 @@ def nodes_to_html(nodes: list[dict[str, Any]]) -> str:
                     base64.b64encode(payload).decode("ascii"),
                 )
             if src:
-                parts.append('<img src="%s" alt="">' % _escape(src, quote=True))
+                parts.append('<%s src="%s">%s' % (tag, _escape(src, quote=True), "" if tag == "img" else "</%s>" % tag))
             return
         if tag == "br":
             parts.append("<br>")
@@ -860,10 +860,10 @@ class _EditorParser(HTMLParser):
         mapped = self._MAP.get(tag, tag if tag in _ALLOWED_TAGS else "__unwrap__")
         attr = {k: (v or "") for k, v in attrs}
 
-        if mapped == "img":
+        if mapped in ("img", "video", "iframe"):
             src = attr.get("src", "")
-            node: dict[str, Any] = {"tag": "img"}
-            if src.startswith("data:image/") and ";base64," in src:
+            node: dict[str, Any] = {"tag": mapped}
+            if mapped == "img" and src.startswith("data:image/") and ";base64," in src:
                 header, _, encoded = src.partition(",")
                 ext = header[len("data:image/"):].split(";")[0].lower() or "png"
                 try:
@@ -875,7 +875,8 @@ class _EditorParser(HTMLParser):
                 if payload:
                     node["_image"] = {"name": f"paste-{ext[:4] or 'img'}.{ext}", "bytes": payload}
             elif src.startswith(("http://", "https://")):
-                self.external_images.append(src)
+                if mapped == "iframe" and not _allowed_embed(src):
+                    raise ConversionError("Unsupported video embed URL. Use a supported Telegraph embed.")
                 node["attrs"] = {"src": src}
             else:
                 return  # unusable src: drop the img, keep surrounding text
@@ -986,11 +987,6 @@ def html_to_nodes(html_text: str) -> list[dict[str, Any]]:
     except Exception as exc:  # noqa: BLE001 - malformed markup must fail cleanly
         raise ConversionError(f"The page content could not be parsed: {exc}") from exc
 
-    if parser.external_images:
-        raise ConversionError(
-            "External images cannot be published. Only images extracted from "
-            "the PDF are supported — remove them or replace with extracted ones."
-        )
 
     # Stray top-level content (strings and inline runs) becomes its own
     # paragraph; inter-block whitespace (formatting only) is dropped.
@@ -1043,7 +1039,7 @@ def html_to_nodes(html_text: str) -> list[dict[str, Any]]:
             continue
         cleaned.append(node)
 
-    if not any(_flatten(node).strip() or (isinstance(node, dict) and node.get("tag") == "img")
+    if not any(_flatten(node).strip() or (isinstance(node, dict) and node.get("tag") in ("img", "video", "iframe", "figure"))
                for node in cleaned):
         raise ConversionError("Nothing to publish — the page content is empty.")
     return cleaned
@@ -1076,7 +1072,7 @@ def ensure_telegraph_nodes(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if tag in _ROOT_INLINE:
             run.append(node)
             continue
-        if tag == "img":
+        if tag in ("img", "video", "iframe"):
             flush()
             out.append({"tag": "figure", "children": [node]})
             continue
@@ -1160,6 +1156,15 @@ def _shrink_image(payload: bytes, filename: str) -> tuple[bytes, str]:
     return payload, filename
 
 
+def _allowed_embed(src: str) -> bool:
+    from urllib.parse import urlsplit
+    u = urlsplit(src)
+    return u.scheme == "https" and u.hostname in {
+        "www.youtube.com", "www.youtube-nocookie.com", "player.vimeo.com",
+        "t.me", "telegram.org", "platform.twitter.com", "giphy.com", "media.giphy.com"
+    }
+
+
 def _upload_image(image_bytes: bytes, filename: str, session: requests.Session) -> str:
     if len(image_bytes) > MAX_UPLOAD_IMAGE_BYTES:
         image_bytes, filename = _shrink_image(image_bytes, filename)
@@ -1212,11 +1217,8 @@ def _validate_img_srcs(nodes: list[dict[str, Any]]) -> None:
         if isinstance(obj, dict):
             if obj.get("tag") == "img":
                 src = str((obj.get("attrs") or {}).get("src") or "")
-                if not src.startswith(TELEGRAPH_HOST + "/"):
-                    raise ConversionError(
-                        "External images cannot be published. Only images "
-                        "extracted from the PDF are supported."
-                    )
+                if not src.startswith("https://"):
+                    raise ConversionError("Image source must be a valid HTTPS URL.")
             for value in obj.values():
                 walk(value)
         elif isinstance(obj, list):
