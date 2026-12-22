@@ -16,6 +16,3 @@ zxing-cpp>=2.2,<4
 # PDF-to-Telegraph publishing.
 PyMuPDF>=1.24,<2
 requests>=2.31
-
-# S3-compatible Cloudflare R2 off-site disaster-recovery storage.
-boto3>=1.34,<2
