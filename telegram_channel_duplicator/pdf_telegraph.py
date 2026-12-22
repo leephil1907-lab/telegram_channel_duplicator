@@ -834,6 +834,7 @@ class _EditorParser(HTMLParser):
         self._stack: list[tuple[str, list[Any]]] = [("", self.root)]
         self._skip_tag: str | None = None
         self.external_images: list[str] = []
+        self._video_node: dict[str, Any] | None = None
 
     # -- structure helpers
     def _target(self) -> list[Any]:
@@ -856,6 +857,12 @@ class _EditorParser(HTMLParser):
             return
         if tag in self._DROP_CONTENT:
             self._skip_tag = tag
+            return
+        if tag == "source":
+            if self._video_node is not None and not self._video_node.get("attrs"):
+                src = dict(attrs).get("src") or ""
+                if src.startswith("https://"):
+                    self._video_node["attrs"] = {"src": src}
             return
         if tag in ("hr",):
             return
@@ -880,10 +887,12 @@ class _EditorParser(HTMLParser):
                 if mapped == "iframe" and not _allowed_embed(src):
                     raise ConversionError("Unsupported video embed URL. Use a supported Telegraph embed.")
                 node["attrs"] = {"src": src}
-            else:
-                return  # unusable src: drop the img, keep surrounding text
+            elif mapped != "video":
+                raise ConversionError("Media requires a valid HTTPS URL or an embedded image.")
             self._auto_close(tag)
             self._target().append(node)
+            if mapped == "video":
+                self._video_node = node
             return
 
         if mapped == "br":
@@ -912,6 +921,10 @@ class _EditorParser(HTMLParser):
         self.handle_starttag(tag, attrs)
 
     def handle_endtag(self, tag: str) -> None:
+        if tag == "video":
+            if self._video_node is not None and not self._video_node.get("attrs"):
+                raise ConversionError("Video requires an HTTPS source URL.")
+            self._video_node = None
         if self._skip_tag:
             if tag == self._skip_tag:
                 self._skip_tag = None
