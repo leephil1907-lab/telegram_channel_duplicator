@@ -176,7 +176,9 @@ support staff; anyone who controls
 the server can access its running process and unencrypted session files. Keep API hashes,
 session files and backups private as well.
 
-## Render deployment
+## Production deployment on Render
+
+The production application is hosted entirely on Render: https://telegram-channel-duplicator-lni5.onrender.com. Render serves the dashboard and every `/api/*` endpoint from the same Docker web service and origin. There is no Vercel frontend, serverless adapter, or separate API host. The production service tracks `main`, deploys on commits, and keeps workspace data on its attached persistent disk.
 
 A Render Blueprint is included in `render.yaml`. In Render, create a new Blueprint Instance from this repository and select that file. The service builds from the repository `Dockerfile`, uses Render's assigned `PORT`, and exposes `/api/health` for health checks. A persistent disk is mounted at `/app/data` for per-user workspaces, SQLite state, and Telegram session files; keep this disk attached to the service to preserve state across restarts. The Blueprint uses a paid Starter web service because persistent disks are not available on Render's free web services.
 
