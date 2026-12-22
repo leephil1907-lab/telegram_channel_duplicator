@@ -139,8 +139,8 @@ class DashboardServer(ThreadingHTTPServer):
         self.token = token
         self.require_login = require_login
         self.secure_cookies = secure_cookies
-        # Injectable HTTP session for Telegraph calls (tests use a fake).
-        self.telegraph_session = telegraph_session
+        # Use a real HTTP session in production; tests may inject a fake.
+        self.telegraph_session = telegraph_session if telegraph_session is not None else requests.Session()
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
